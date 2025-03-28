@@ -1,5 +1,3 @@
-//go:build ignore
-
 package main
 
 import (
@@ -9,12 +7,11 @@ import (
 	"github.com/hymkor/go-wifky"
 )
 
-func main() {
-	for _, s := range os.Args[1:] {
+func mains(args []string) error {
+	for _, s := range args {
 		contents, err := wifky.ReadDir(s)
 		if err != nil {
-			fmt.Println(err.Error())
-			return
+			return err
 		}
 		for pageName, contents := range contents.Pages {
 			fmt.Printf("\"%s\" -> %s\n", wifky.SafeName(pageName), contents.Source)
@@ -27,5 +24,13 @@ func main() {
 		for _, fn := range contents.Misc {
 			fmt.Println("passed:", fn)
 		}
+	}
+	return nil
+}
+
+func main() {
+	if err := mains(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, err.Error())
+		os.Exit(1)
 	}
 }
