@@ -1,2 +1,4 @@
+github.com/hymkor/exregexp-go v0.0.0-20250415191446-e8ef3b72e3b3 h1:uy0aEg/JCOs6qMN/SEf8xlGAL6UNj71W3Jzb5WTioZM=
+github.com/hymkor/exregexp-go v0.0.0-20250415191446-e8ef3b72e3b3/go.mod h1:2HkfRPzaaZk3uGab/pfW4maJVmZwLIoJlrCiYH1nENc=
 golang.org/x/text v0.6.0 h1:3XmdazWV+ubf7QgHSTWeykHOci5oeekaGJBLkrkaw4k=
 golang.org/x/text v0.6.0/go.mod h1:mrYo+phRRbMaCq/xk9113O4dZlRixOauAjOtrjsXDZ8=
