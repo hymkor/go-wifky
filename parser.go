@@ -24,6 +24,13 @@ var enc = strings.NewReplacer(
 	"\a", "",
 	"\b", "")
 
+var denc = strings.NewReplacer(
+    "&#39;","'",
+    "&lt;","<",
+    "&gt;",">",
+    "&quot;","\"",
+    "&amp;","&")
+
 func NewHtm(source string) Htm {
 	return Htm{
 		text: enc.Replace(source),
@@ -86,5 +93,59 @@ func (h Htm) callBlockHtml() Htm {
 		return seal("<blockquote class=\"block\">" +
 			(&Htm{text: s[1]}).callBlockHtml().text +
 			"</blockquote>")
+	})
+}
+
+func (app *Application) myurl(cgiprm map[string]string,sharp string) string {
+	var htm strings.Builder
+	htm.WriteString(app.me)
+	if cgiprm != nil && len(cgiprm) > 0 {
+		delim := "?"
+		for key,val := range cgiprm {
+			htm.WriteString(delim)
+			htm.WriteString(key)
+			if len(val) > 0 {
+				htm.WriteByte('=')
+				htm.WriteString(val) // TODO
+			}
+			delim = "&amp;"
+		}
+	}
+	if len(sharp) > 0 {
+		htm.WriteByte('?')
+		htm.WriteString(sharp)
+	}
+
+}
+
+func anchor(text string,cgiprm,attr map[string]string,sharp string) string {
+}
+
+
+var rxAnchorSharp = regexp.MustCompile(`#[pf][0-9mt]`)
+
+func innerLink(symbol,title string) string {
+	var sharp string
+	if loc := rxAnchorSharp.FindStringIndex(title) ; loc != nil {
+		sharp = title[loc[0]:]
+		title = title[:loc[0]]
+	}
+	title = denc.Replace(title)
+	html, err := anchor( symbol, title , sharp )
+	if err != nil {
+		return `<blink class="page_not_found">`+symbol+`</blink>`
+	}
+	return html
+}
+
+var rxInlineLink1 = regexp.MustCompile(`&gt;&gt;\{([^\}]+)\}(?:\{([^\}]*)\})?`)
+
+func (h Htm) preprocessInnerLink1() Htm {
+	return h.replace(rxInlineLink1, func(s []string) string {
+		if s[2] != "" {
+			return innerLink(s[1],s[2])
+		} else {
+			return innerLink(s[1],s[1])
+		}
 	})
 }
