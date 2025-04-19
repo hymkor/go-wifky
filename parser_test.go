@@ -5,7 +5,7 @@ import (
 )
 
 func TestVerb(t *testing.T) {
-	source := `8<
+	source := NewHtm(`8<
 ahaha
 ihihi
 >8
@@ -13,20 +13,41 @@ ihihi
 <pre>
 ahaha
 ihihi
+</pre>`)
+	result := source.callVerbatim().String()
+	expect := `<pre>
+ahaha
+ihihi
 </pre>
-`
 
-	result := unverb(verbatim(Enc.Replace(source)))
-	expect := `
+<pre>
 ahaha
 ihihi
-
-
-ahaha
-ihihi
-
-`
+</pre>`
 	if expect != result {
-		t.Fatalf("expect '%s' but '%s'", expect, result)
+		t.Fatalf("expect %#v but %#v", expect, result)
+	}
+}
+
+func TestCallBlockHtml(t *testing.T) {
+	source := NewHtm(`6<
+Nihongo
+ahaha
+>9
+
+<blockquote>
+ihihi
+</blockquote>`)
+	result := source.callBlockHtml().String()
+	expect := `<blockquote class="block">
+Nihongo
+ahaha
+</blockquote>
+
+<blockquote class="block">
+ihihi
+</blockquote>`
+	if expect != result {
+		t.Fatalf("expect %#v but %#v", expect, result)
 	}
 }
