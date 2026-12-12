@@ -305,8 +305,9 @@ var convTables = []convPair{
 			if len(table) <= 0 {
 				return "", false
 			}
+			fmt.Fprintln(&buf)
 			for _, c := range table[0] {
-				fmt.Fprintf(&buf, "| %s ", chomp(c))
+				fmt.Fprintf(&buf, "| %s ", strings.ReplaceAll(c, "\n", " "))
 			}
 			fmt.Fprintln(&buf)
 			for i := 0; i < ncolumns; i++ {
@@ -315,7 +316,7 @@ var convTables = []convPair{
 			fmt.Fprintln(&buf)
 			for _, line := range table[1:] {
 				for _, c := range line {
-					fmt.Fprintf(&buf, "| %s ", chomp(c))
+					fmt.Fprintf(&buf, "| %s ", strings.ReplaceAll(c, "\n", " "))
 				}
 				fmt.Fprintln(&buf)
 			}
