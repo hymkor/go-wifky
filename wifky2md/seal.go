@@ -8,6 +8,7 @@ import (
 )
 
 type Session struct {
+	Source string
 	Folder string
 	seals  []string
 }

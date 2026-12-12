@@ -1,6 +1,7 @@
 package wifky2md
 
 import (
+	"bufio"
 	"fmt"
 	"io"
 	"os"
@@ -361,6 +362,30 @@ func (ses *Session) verb(text string) string {
 	}
 }
 
+func (ses *Session) cmdComment() string {
+	fd, err := os.Open(filepath.Join(WithoutExt(ses.Source)+".files", "comment.0"))
+	if err != nil {
+		return fmt.Sprintf("%s: %v", ses.Folder, err.Error())
+	}
+	defer fd.Close()
+
+	sc := bufio.NewScanner(fd)
+	var buffer strings.Builder
+	for sc.Scan() {
+		line := sc.Text()
+		field := strings.Split(line, "\t")
+		if len(field) >= 3 {
+			fmt.Fprintf(&buffer, "**%s** %s (%s)\n\n",
+				field[1],
+				strings.ReplaceAll(field[2], "^r^n", "  \n"),
+				field[0])
+		} else {
+			fmt.Fprintf(&buffer, "<-- %#v -->", line)
+		}
+	}
+	return buffer.String()
+}
+
 func (ses *Session) convInline(text string) string {
 	text = ses.verb(text)
 	for _, c := range convTables {
@@ -374,6 +399,8 @@ func (ses *Session) convInline(text string) string {
 			case "fn":
 				s = fmt.Sprintf("[^fn%d]", len(fn))
 				fn = append(fn, strings.Join(field[1:], " "))
+			case "comment":
+				s = ses.cmdComment()
 			default:
 				s = fmt.Sprintf("<!-- %s -->", s)
 			}
@@ -426,6 +453,7 @@ func ConvFile(fname string, out io.Writer) error {
 
 	title := WithoutExt(filepath.Base(fname))
 	session := &Session{
+		Source: fname,
 		Folder: title + ".files",
 	}
 	source := preprocess(string(sourceBin))
