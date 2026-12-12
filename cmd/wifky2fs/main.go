@@ -23,7 +23,9 @@ func mains(args []string, eucJp bool) error {
 		decoder = encoding.Nop.NewDecoder()
 	}
 
-	return wifky2fs.ListDir(args[0], decoder.Bytes, func(fn string, titles []string) error {
+	results := []*wifky2fs.CopyResult{}
+
+	err := wifky2fs.ListDir(args[0], decoder.Bytes, func(fn string, titles []string) error {
 		defer fmt.Fprintln(os.Stderr)
 
 		fmt.Fprint(os.Stderr, fn)
@@ -32,25 +34,40 @@ func mains(args []string, eucJp bool) error {
 			fullpath, titles, args[1], decoder.Reader)
 		if err != nil {
 			fmt.Fprintln(os.Stderr)
-			return fmt.Errorf("CopyOneFile(%#v): %w",err)
+			return fmt.Errorf("CopyOneFile(%#v): %w", err)
 		}
 		fmt.Fprintf(os.Stderr, " (%s) \n--> %s\n",
 			result.OrgInfo.ModTime().Format("2006-01-02 15:04:05"),
 			result.NewName)
-		if len(titles) != 1 {
-			return nil
+		if len(titles) == 1 {
+			results = append(results, result)
 		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	for _, result := range results {
 		markdown := wifky2md.WithoutExt(result.NewName) + ".md"
 		fd, err := os.Create(markdown)
 		if err != nil {
 			return fmt.Errorf("os.Create(%#v): %w", markdown, err)
 		}
-		defer fd.Close()
 		fmt.Fprintf(os.Stderr, "--> %s\n", markdown)
-		fmt.Fprintf(fd,"## %s\n\n", titles[0])
-		fmt.Fprintf(fd,"<!-- source: %s -->\n", filepath.Base(fn))
-		return wifky2md.ConvFile(result.NewName, fd)
-	})
+		fmt.Fprintf(fd, "## %s\n\n", wifky2md.WithoutExt(filepath.Base(result.NewName)))
+		fmt.Fprintf(fd, "<!-- source: %s -->\n", result.OrgInfo.Name())
+		err = wifky2md.ConvFile(result.NewName, fd)
+		fd.Close()
+		if err != nil {
+			return err
+		}
+		tm := result.OrgInfo.ModTime()
+		err = os.Chtimes(markdown, tm, tm)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func main() {
