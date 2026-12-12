@@ -47,7 +47,9 @@ func mains(args []string, eucJp bool) error {
 		}
 		defer fd.Close()
 		fmt.Fprintf(os.Stderr, "--> %s\n", markdown)
-		return wifky2md.ConvFile(fullpath, fd)
+		fmt.Fprintf(fd,"## %s\n\n", titles[0])
+		fmt.Fprintf(fd,"<!-- source: %s -->\n", filepath.Base(fn))
+		return wifky2md.ConvFile(result.NewName, fd)
 	})
 }
 

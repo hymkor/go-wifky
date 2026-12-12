@@ -436,7 +436,6 @@ func ConvFile(fname string, out io.Writer) error {
 			if stamp != "" {
 				fmt.Fprintf(out, "<!-- timestamp: %s -->\n", stamp)
 			}
-			fmt.Fprintf(out, "## %s\n\n", title)
 			_, err = io.WriteString(out, result)
 			return err
 		}
