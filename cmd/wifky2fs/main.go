@@ -10,27 +10,30 @@ import (
 	"golang.org/x/text/encoding"
 	"golang.org/x/text/encoding/japanese"
 
+	"github.com/hymkor/struct2flag"
+
 	"github.com/hymkor/go-wifky/wifky2fs"
 	"github.com/hymkor/go-wifky/wifky2md"
 )
 
-var (
-	flagVerbose = flag.Bool("v", false, "Make verbose mode")
-	flagEucJp   = flag.Bool("eucjp", false, "Read sources as euc-jp")
-)
+type Config struct {
+	Verbose bool `flag:"v,Make verbose mode"`
+	EucJp   bool `flag:"eucjp,Read sources as euc-jp"`
+}
 
-func mains(args []string, eucJp bool, verbose bool) error {
+func (cfg Config) Run(args []string) error {
 	if len(args) != 2 {
 		return fmt.Errorf("Usage: %s SOURCE-DIR DESTINATE-DIR", os.Args[0])
 	}
+
 	var decoder *encoding.Decoder
-	if eucJp {
+	if cfg.EucJp {
 		decoder = japanese.EUCJP.NewDecoder()
 	} else {
 		decoder = encoding.Nop.NewDecoder()
 	}
 	var log io.Writer = io.Discard
-	if verbose {
+	if cfg.Verbose {
 		log = os.Stderr
 	}
 
@@ -76,8 +79,10 @@ func mains(args []string, eucJp bool, verbose bool) error {
 }
 
 func main() {
+	var cfg Config
+	struct2flag.BindDefault(&cfg)
 	flag.Parse()
-	if err := mains(flag.Args(), *flagEucJp, *flagVerbose); err != nil {
+	if err := cfg.Run(flag.Args()); err != nil {
 		fmt.Fprintln(os.Stderr, err.Error())
 		os.Exit(1)
 	}
