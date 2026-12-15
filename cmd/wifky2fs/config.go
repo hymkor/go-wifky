@@ -39,17 +39,17 @@ func (cfg Config) Run(args []string) error {
 	return MakeMarkdowns(rs, log)
 }
 
-func MakeMarkdowns(resultSet []*wifky2fs.CopyResult, log io.Writer) error {
+func MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) error {
 	for _, result := range resultSet {
-		markdown := wifky2md.WithoutExt(result.NewName) + ".md"
+		markdown := wifky2md.WithoutExt(result.NewPath) + ".md"
 		fd, err := os.Create(markdown)
 		if err != nil {
 			return fmt.Errorf("os.Create(%#v): %w", markdown, err)
 		}
-		fmt.Fprintf(log, "%s --> %s\n", result.NewName, markdown)
-		fmt.Fprintf(fd, "## %s\n\n", wifky2md.WithoutExt(filepath.Base(result.NewName)))
+		fmt.Fprintf(log, "%s --> %s\n", result.NewPath, markdown)
+		fmt.Fprintf(fd, "## %s\n\n", wifky2md.WithoutExt(filepath.Base(result.NewPath)))
 		fmt.Fprintf(fd, "<!-- source: %s -->\n", result.OrgInfo.Name())
-		err = wifky2md.ConvFile(result.NewName, fd)
+		err = wifky2md.ConvFile(result.NewPath, fd)
 		fd.Close()
 		if err != nil {
 			return err

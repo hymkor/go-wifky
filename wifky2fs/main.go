@@ -105,25 +105,25 @@ func ListDir(dir string, decoder func([]byte) ([]byte, error), yield func(fn str
 	return nil
 }
 
-type CopyResult struct {
-	NewName string
+type Result struct {
+	NewPath string
 	OrgInfo fs.FileInfo
 }
 
-func CopyOneFile(fname string,
+func ConvOneFile(fname string,
 	titles []string,
 	destinate string,
-	decoder func(io.Reader) io.Reader) (*CopyResult, error) {
+	decoder func(io.Reader) io.Reader) (*Result, error) {
 
 	r, err := os.Open(fname)
 	if err != nil {
-		return nil, fmt.Errorf("CopyOneFile: os.Open(%#v): %w", fname, err)
+		return nil, fmt.Errorf("ConvOneFile: os.Open(%#v): %w", fname, err)
 	}
 	defer r.Close()
 
 	stat, err := r.Stat()
 	if err != nil {
-		return nil, fmt.Errorf("CopyOneFile: stat(%#v): %w", fname, err)
+		return nil, fmt.Errorf("ConvOneFile: stat(%#v): %w", fname, err)
 	}
 	stamp := stat.ModTime()
 
@@ -139,10 +139,10 @@ func CopyOneFile(fname string,
 		} else if !stat.IsDir() {
 			return nil, fmt.Errorf("%s: a not directory file exists", dir)
 		}
-		newFname := filepath.Join(dir, titles[1])
-		w, err := os.Create(newFname)
+		newPath := filepath.Join(dir, titles[1])
+		w, err := os.Create(newPath)
 		if err != nil {
-			return nil, fmt.Errorf("os.Create(%#v): %w", newFname, err)
+			return nil, fmt.Errorf("os.Create(%#v): %w", newPath, err)
 		}
 		if strings.HasPrefix(titles[1], "comment.") {
 			_, err = io.Copy(w, decoder(r))
@@ -150,37 +150,37 @@ func CopyOneFile(fname string,
 			_, err = io.Copy(w, r)
 		}
 		w.Close()
-		os.Chtimes(newFname, stamp, stamp)
-		return &CopyResult{
-			NewName: newFname,
+		os.Chtimes(newPath, stamp, stamp)
+		return &Result{
+			NewPath: newPath,
 			OrgInfo: stat,
 		}, err
 	}
-	newFname := filepath.Join(destinate, titles[0]+".txt")
-	w, err := os.Create(newFname)
+	newPath := filepath.Join(destinate, titles[0]+".txt")
+	w, err := os.Create(newPath)
 	if err != nil {
-		return nil, fmt.Errorf("CopyOneFile(%#v): %w", newFname, err)
+		return nil, fmt.Errorf("ConvOneFile(%#v): %w", newPath, err)
 	}
 	_, err = io.Copy(w, decoder(r))
 	w.Close()
-	os.Chtimes(newFname, stamp, stamp)
-	return &CopyResult{
-		NewName: newFname,
+	os.Chtimes(newPath, stamp, stamp)
+	return &Result{
+		NewPath: newPath,
 		OrgInfo: stat,
 	}, err
 }
 
-func ConvFiles(srcDir, dstDir string, decoder *encoding.Decoder, log io.Writer) ([]*CopyResult, error) {
-	resultSet := []*CopyResult{}
+func ConvFiles(srcDir, dstDir string, decoder *encoding.Decoder, log io.Writer) ([]*Result, error) {
+	resultSet := []*Result{}
 
 	err := ListDir(srcDir, decoder.Bytes, func(fn string, titles []string) error {
 		fullpath := filepath.Join(srcDir, fn)
-		result, err := CopyOneFile(
+		result, err := ConvOneFile(
 			fullpath, titles, dstDir, decoder.Reader)
 		if err != nil {
-			return fmt.Errorf("CopyOneFile(%#v): %w", err)
+			return fmt.Errorf("ConvOneFile(%#v): %w", err)
 		}
-		fmt.Fprintf(log, "%s --> %s\n", fullpath, result.NewName)
+		fmt.Fprintf(log, "%s --> %s\n", fullpath, result.NewPath)
 		if len(titles) == 1 {
 			resultSet = append(resultSet, result)
 		}
