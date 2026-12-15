@@ -49,7 +49,7 @@ func MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) error {
 		fmt.Fprintf(log, "%s --> %s\n", result.NewPath, markdown)
 		fmt.Fprintf(fd, "## %s\n\n", wifky2md.WithoutExt(filepath.Base(result.NewPath)))
 		fmt.Fprintf(fd, "<!-- source: %s -->\n", result.OrgInfo.Name())
-		err = wifky2md.ConvFile(result.NewPath, fd)
+		err = wifky2md.ConvFile(result.NewPath, filepath.Dir(result.NewPath), fd)
 		fd.Close()
 		if err != nil {
 			return err

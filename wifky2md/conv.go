@@ -8,7 +8,10 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hymkor/exregexp-go"
 )
@@ -363,6 +366,92 @@ func (ses *Session) verb(text string) string {
 	}
 }
 
+func (ses *Session) cmdRecentDays(countStr string) string {
+	count, err := strconv.Atoi(countStr)
+	if err != nil {
+		return err.Error()
+	}
+	entries, err := os.ReadDir(ses.WorkDir)
+	if err != nil {
+		return err.Error()
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		var t1, t2 time.Time
+		f1, err := entries[i].Info()
+		if err == nil {
+			t1 = f1.ModTime()
+		}
+		f2, err := entries[j].Info()
+		if err == nil {
+			t2 = f2.ModTime()
+		}
+		return t1.After(t2)
+	})
+	var buffer strings.Builder
+	buffer.WriteByte('\n')
+	date := ""
+	for _, entry := range entries {
+		name := entry.Name()
+		ext := filepath.Ext(name)
+		if !strings.EqualFold(ext, ".txt") {
+			continue
+		}
+		if f, err := entry.Info(); err == nil {
+			newDate := f.ModTime().UTC().Format("2006/01/02")
+			if date != newDate {
+				if count--; count < 0 {
+					break
+				}
+				date = newDate
+				fmt.Fprintf(&buffer, "- %s\n", date)
+			}
+		}
+		page := name[:len(name)-len(ext)]
+		fmt.Fprintf(&buffer, "  - [%s](%s.md)\n", toSafeName(page), toSafeUrl(page))
+	}
+	buffer.WriteByte('\n')
+	return buffer.String()
+}
+
+func (ses *Session) cmdRecentDiary(countStr string) string {
+	count, err := strconv.Atoi(countStr)
+	if err != nil {
+		return err.Error()
+	}
+	entries, err := os.ReadDir(ses.WorkDir)
+	if err != nil {
+		return err.Error()
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		var t1, t2 time.Time
+		f1, err := entries[i].Info()
+		if err == nil {
+			t1 = f1.ModTime()
+		}
+		f2, err := entries[j].Info()
+		if err == nil {
+			t2 = f2.ModTime()
+		}
+		return t1.After(t2)
+	})
+	var buffer strings.Builder
+	buffer.WriteByte('\n')
+	for _, entry := range entries {
+		name := entry.Name()
+		ext := filepath.Ext(name)
+		if !strings.EqualFold(ext, ".txt") || name[0] != '(' {
+			continue
+		}
+		if count--; count < 0 {
+			break
+		}
+		page := name[:len(name)-len(ext)]
+		fmt.Fprintf(&buffer, "- [%s](%s.md)\n", toSafeName(page), toSafeUrl(page))
+	}
+	buffer.WriteByte('\n')
+	return buffer.String()
+}
+
 func (ses *Session) cmdComment() string {
 	fd, err := os.Open(filepath.Join(WithoutExt(ses.Source)+".files", "comment.0"))
 	if err != nil {
@@ -394,14 +483,20 @@ func (ses *Session) convInline(text string) string {
 	}
 	fn := []string{}
 	text = rxCommand.ReplaceAllStringFunc(text, func(s string) string {
-		field := strings.Fields(s[2 : len(s)-2])
+		cmdline := s[2 : len(s)-2]
+		field := strings.Fields(cmdline)
 		if len(field) >= 1 {
+			arg := strings.TrimSpace(cmdline[len(field[0]):])
 			switch field[0] {
 			case "fn":
 				s = fmt.Sprintf("[^fn%d]", len(fn))
-				fn = append(fn, strings.Join(field[1:], " "))
+				fn = append(fn, arg)
 			case "comment":
 				s = ses.cmdComment()
+			case "recentdays":
+				s = ses.cmdRecentDays(arg)
+			case "recentdiary":
+				s = ses.cmdRecentDiary(arg)
 			default:
 				s = fmt.Sprintf("<!-- %s -->", s)
 			}
@@ -435,7 +530,7 @@ func preprocess(s string) string {
 	return s
 }
 
-func ConvFile(fname string, out io.Writer) error {
+func ConvFile(fname string, workDir string, out io.Writer) error {
 	fd, err := os.Open(fname)
 	if err != nil {
 		return fmt.Errorf("%s: %w", fname, err)
@@ -454,8 +549,9 @@ func ConvFile(fname string, out io.Writer) error {
 
 	title := WithoutExt(filepath.Base(fname))
 	session := &Session{
-		Source: fname,
-		Folder: title + ".files",
+		WorkDir: workDir,
+		Source:  fname,
+		Folder:  title + ".files",
 	}
 	source := preprocess(string(sourceBin))
 	source = session.convInline(source)

@@ -19,9 +19,9 @@ func main1(filename string) error {
 			return err
 		}
 		defer fd.Close()
-		return wifky2md.ConvFile(filename, fd)
+		return wifky2md.ConvFile(filename, ".", fd)
 	}
-	return wifky2md.ConvFile(filename, os.Stdout)
+	return wifky2md.ConvFile(filename, ".", os.Stdout)
 }
 
 func mains(args []string) error {
