@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"golang.org/x/text/encoding"
 )
 
 var ErrInvalidLength = errors.New("Invalid hex length")
@@ -166,4 +168,23 @@ func CopyOneFile(fname string,
 		NewName: newFname,
 		OrgInfo: stat,
 	}, err
+}
+
+func ConvFiles(srcDir, dstDir string, decoder *encoding.Decoder, log io.Writer) ([]*CopyResult, error) {
+	resultSet := []*CopyResult{}
+
+	err := ListDir(srcDir, decoder.Bytes, func(fn string, titles []string) error {
+		fullpath := filepath.Join(srcDir, fn)
+		result, err := CopyOneFile(
+			fullpath, titles, dstDir, decoder.Reader)
+		if err != nil {
+			return fmt.Errorf("CopyOneFile(%#v): %w", err)
+		}
+		fmt.Fprintf(log, "%s --> %s\n", fullpath, result.NewName)
+		if len(titles) == 1 {
+			resultSet = append(resultSet, result)
+		}
+		return nil
+	})
+	return resultSet, err
 }
