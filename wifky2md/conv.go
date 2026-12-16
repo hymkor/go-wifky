@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/hymkor/exregexp-go"
+
+	"github.com/hymkor/go-wifky/internal/utils"
 )
 
 type convPair struct {
@@ -49,34 +51,8 @@ func chomp(s string) string {
 	return s
 }
 
-func toSafeName(s string) string {
-	s = strings.ReplaceAll(s, "[", "&#x005B;")
-	s = strings.ReplaceAll(s, "]", "&#x005D;")
-	s = strings.ReplaceAll(s, " ", "&#x0020;")
-	return s
-}
-
-var sani = strings.NewReplacer(
-	"<", "\uFF1C",
-	">", "\uFF1E",
-	":", "\uFF1A",
-	"\"", "\u201D",
-	"/", "\uFF0F",
-	"\\", "\uFFE5",
-	"|", "\uFF5C",
-	"?", "\uFF1F",
-	"*", "\uFF0A",
-)
-
 func pageToUrl(s string) string {
-	return sani.Replace(s) + ".md"
-}
-
-func toSafeUrl(s string) string {
-	s = strings.ReplaceAll(s, "[", "%5B")
-	s = strings.ReplaceAll(s, "]", "%5D")
-	s = strings.ReplaceAll(s, " ", "%20")
-	return s
+	return utils.Sani.Replace(s) + ".md"
 }
 
 func isNgUrl(url string) bool {
@@ -100,11 +76,11 @@ func makeLink(text, url string) string {
 	case ".jpg", ".png", ".gif":
 		buffer.WriteByte('!')
 	}
-	fmt.Fprintf(&buffer, "[%s](", toSafeName(text))
+	fmt.Fprintf(&buffer, "[%s](", utils.ToSafeName(text))
 	if !strings.HasPrefix(url, "http") && ext != ".md" {
 		buffer.WriteString("\f/")
 	}
-	fmt.Fprintf(&buffer, "%s)", toSafeUrl(url))
+	fmt.Fprintf(&buffer, "%s)", utils.ToSafeUrl(url))
 	return buffer.String()
 }
 
@@ -407,7 +383,7 @@ func (ses *Session) cmdRecentDays(countStr string) string {
 			}
 		}
 		page := name[:len(name)-len(ext)]
-		fmt.Fprintf(&buffer, "  - [%s](%s.md)\n", toSafeName(page), toSafeUrl(page))
+		fmt.Fprintf(&buffer, "  - [%s](%s.md)\n", utils.ToSafeName(page), utils.ToSafeUrl(page))
 	}
 	buffer.WriteByte('\n')
 	return buffer.String()
@@ -446,14 +422,14 @@ func (ses *Session) cmdRecentDiary(countStr string) string {
 			break
 		}
 		page := name[:len(name)-len(ext)]
-		fmt.Fprintf(&buffer, "- [%s](%s.md)\n", toSafeName(page), toSafeUrl(page))
+		fmt.Fprintf(&buffer, "- [%s](%s.md)\n", utils.ToSafeName(page), utils.ToSafeUrl(page))
 	}
 	buffer.WriteByte('\n')
 	return buffer.String()
 }
 
 func (ses *Session) cmdComment() string {
-	fd, err := os.Open(filepath.Join(WithoutExt(ses.Source)+".files", "comment.0"))
+	fd, err := os.Open(filepath.Join(utils.WithoutExt(ses.Source)+".files", "comment.0"))
 	if err != nil {
 		return fmt.Sprintf("%s: %v", ses.Folder, err.Error())
 	}
@@ -515,11 +491,6 @@ func (ses *Session) convInline(text string) string {
 	return text
 }
 
-func WithoutExt(fname string) string {
-	ext := filepath.Ext(fname)
-	return fname[:len(fname)-len(ext)]
-}
-
 func preprocess(s string) string {
 	const bom = "\uFEFF"
 	s = strings.ReplaceAll(s, "\r", "")
@@ -547,7 +518,7 @@ func ConvFile(fname string, workDir string, out io.Writer) error {
 		return err
 	}
 
-	title := WithoutExt(filepath.Base(fname))
+	title := utils.WithoutExt(filepath.Base(fname))
 	session := &Session{
 		WorkDir: workDir,
 		Source:  fname,

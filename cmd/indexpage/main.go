@@ -29,7 +29,7 @@ func toSafeUrl(s string) string {
 func mains(args []string) error {
 	if *flagRecent {
 		fmt.Print("## RecentPage\n\n")
-	} else { 
+	} else {
 		fmt.Print("## IndexPage\n\n")
 	}
 	for _, dirName := range args {

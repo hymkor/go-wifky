@@ -32,7 +32,7 @@ func TestFnameToTitle(t *testing.T) {
 	}
 
 	for _, tc := range tests {
-		result, err := fnameToTitle(tc.Source)
+		result, err := fnameToTitle(tc.Source, func(b []byte) ([]byte, error) { return b, nil })
 		if err != nil {
 			t.Fatalf("%s: %s", tc.Source, err.Error())
 		}

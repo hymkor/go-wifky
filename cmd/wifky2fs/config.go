@@ -9,6 +9,7 @@ import (
 	"golang.org/x/text/encoding"
 	"golang.org/x/text/encoding/japanese"
 
+	"github.com/hymkor/go-wifky/internal/utils"
 	"github.com/hymkor/go-wifky/wifky2fs"
 	"github.com/hymkor/go-wifky/wifky2md"
 )
@@ -41,13 +42,13 @@ func (cfg Config) Run(args []string) error {
 
 func MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) error {
 	for _, result := range resultSet {
-		markdown := wifky2md.WithoutExt(result.NewPath) + ".md"
+		markdown := utils.WithoutExt(result.NewPath) + ".md"
 		fd, err := os.Create(markdown)
 		if err != nil {
 			return fmt.Errorf("os.Create(%#v): %w", markdown, err)
 		}
 		fmt.Fprintf(log, "%s --> %s\n", result.NewPath, markdown)
-		fmt.Fprintf(fd, "## %s\n\n", wifky2md.WithoutExt(filepath.Base(result.NewPath)))
+		fmt.Fprintf(fd, "## %s\n\n", utils.WithoutExt(filepath.Base(result.NewPath)))
 		fmt.Fprintf(fd, "<!-- source: %s -->\n", result.OrgInfo.Name())
 		err = wifky2md.ConvFile(result.NewPath, filepath.Dir(result.NewPath), fd)
 		fd.Close()

@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"golang.org/x/text/encoding"
+
+	"github.com/hymkor/go-wifky/internal/utils"
 )
 
 var ErrInvalidLength = errors.New("Invalid hex length")
@@ -63,27 +65,6 @@ func fnameToTitle(fname string, decoder func([]byte) ([]byte, error)) ([]string,
 	return result, nil
 }
 
-var sani = strings.NewReplacer(
-	"<", "\uFF1C",
-	">", "\uFF1E",
-	":", "\uFF1A",
-	"\"", "\u201D",
-	"/", "\uFF0F",
-	"\\", "\uFFE5",
-	"|", "\uFF5C",
-	"?", "\uFF1F",
-	"*", "\uFF0A",
-	"\x00", "\u2400",
-)
-
-func sanitize(s []string) []string {
-	r := make([]string, 0, len(s))
-	for _, s1 := range s {
-		r = append(r, sani.Replace(s1))
-	}
-	return r
-}
-
 func ListDir(dir string, decoder func([]byte) ([]byte, error), yield func(fn string, title []string) error) error {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -98,7 +79,7 @@ func ListDir(dir string, decoder func([]byte) ([]byte, error), yield func(fn str
 		if err != nil {
 			continue
 		}
-		if err := yield(fname, sanitize(titles)); err != nil {
+		if err := yield(fname, utils.Sanitize(titles)); err != nil {
 			return err
 		}
 	}
@@ -178,7 +159,7 @@ func ConvFiles(srcDir, dstDir string, decoder *encoding.Decoder, log io.Writer) 
 		result, err := ConvOneFile(
 			fullpath, titles, dstDir, decoder.Reader)
 		if err != nil {
-			return fmt.Errorf("ConvOneFile(%#v): %w", err)
+			return fmt.Errorf("ConvOneFile(%#v): %w", fullpath, err)
 		}
 		fmt.Fprintf(log, "%s --> %s\n", fullpath, result.NewPath)
 		if len(titles) == 1 {

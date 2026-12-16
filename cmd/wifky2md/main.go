@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/hymkor/go-wifky/internal/utils"
 	"github.com/hymkor/go-wifky/wifky2md"
 )
 
@@ -13,7 +14,7 @@ var flagOutput = flag.Bool("O", false, "output BASE.md")
 
 func main1(filename string) error {
 	if *flagOutput {
-		newfn := wifky2md.WithoutExt(filename) + ".md"
+		newfn := utils.WithoutExt(filename) + ".md"
 		fd, err := os.Create(newfn)
 		if err != nil {
 			return err
