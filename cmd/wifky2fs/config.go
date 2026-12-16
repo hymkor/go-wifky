@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"golang.org/x/text/encoding"
 	"golang.org/x/text/encoding/japanese"
@@ -48,7 +49,11 @@ func MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) error {
 			return fmt.Errorf("os.Create(%#v): %w", markdown, err)
 		}
 		fmt.Fprintf(log, "%s --> %s\n", result.NewPath, markdown)
-		fmt.Fprintf(fd, "## %s\n\n", utils.WithoutExt(filepath.Base(result.NewPath)))
+		section := utils.WithoutExt(filepath.Base(result.NewPath))
+		if !strings.EqualFold(section, "Header") &&
+			!strings.EqualFold(section, "Sidebar") {
+			fmt.Fprintf(fd, "## %s\n\n", section)
+		}
 		fmt.Fprintf(fd, "<!-- source: %s -->\n", result.OrgInfo.Name())
 		err = wifky2md.ConvFile(result.NewPath, filepath.Dir(result.NewPath), fd)
 		fd.Close()
