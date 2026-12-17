@@ -18,20 +18,22 @@ import (
 	"github.com/hymkor/go-wifky/internal/utils"
 )
 
-type convPair struct {
-	Pattern *regexp.Regexp
-	Replace func([]string) (string, bool)
+type convTool interface {
+	MakeFootNote(desc string) string
+	Seal(target string) string
 }
 
-func (c *convPair) Conv(input string, seal func(string) string) string {
+type convPair struct {
+	Pattern *regexp.Regexp
+	Replace func([]string, convTool) string
+}
+
+func (c *convPair) Conv(input string, info convTool) string {
 	return exregexp.ReplaceAllStringSubmatchFunc(
 		c.Pattern,
 		input,
 		func(m []string) string {
-			if r, ok := c.Replace(m); ok {
-				return seal(r)
-			}
-			return m[0]
+			return c.Replace(m, info)
 		})
 }
 
@@ -62,12 +64,16 @@ func isNgUrl(url string) bool {
 		strings.Contains(url, "osdn.jp")
 }
 
-func makeLink(text, url string) string {
+func makeLink(text, url string, tool convTool) string {
+	const phrase = "Link removed for security reasons: "
+
 	if isNgUrl(url) {
+		unlinkedUrl := fmt.Sprintf("~~%c<!-- -->%s~~", url[0], url[1:])
 		if text == url {
-			return fmt.Sprintf("~~%c<!-- -->%s~~", url[0], url[1:])
+			return unlinkedUrl
 		}
-		return fmt.Sprintf("~~%s(%c<!-- -->%s)~~", text, url[0], url[1:])
+		marker := tool.MakeFootNote(phrase + unlinkedUrl)
+		return tool.Seal(fmt.Sprintf("~~%s~~%s", text, marker))
 	}
 	var buffer strings.Builder
 
@@ -81,127 +87,131 @@ func makeLink(text, url string) string {
 		buffer.WriteString("\f/")
 	}
 	fmt.Fprintf(&buffer, "%s)", utils.ToSafeUrl(url))
-	return buffer.String()
+	return tool.Seal(buffer.String())
+}
+
+func blockQuote(m []string, tool convTool) string {
+	return fmt.Sprintf("\n%s%s\n", tool.Seal("> "), chomp(m[1]))
 }
 
 var convTables = []convPair{
 	{ // 8< >8
 		Pattern: regexp.MustCompile(`(?s)8<(.*?)>8`),
-		Replace: func(m []string) (string, bool) {
-			return fmt.Sprintf("```\n%s\n```\n", chomp(m[1])), true
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal(fmt.Sprintf("```\n%s\n```\n", chomp(m[1])))
 		},
 	},
 	{
 		Pattern: regexp.MustCompile(`(?m)^//.*$`),
-		Replace: func(m []string) (string, bool) {
-			return "", true
+		Replace: func(m []string, _ convTool) string {
+			return ""
 		},
 	},
 	{ // [text|http://example.com//]
 		Pattern: regexp.MustCompile(`\[(.*?)\|(http.*?)\]`),
-		Replace: func(m []string) (string, bool) {
-			return makeLink(m[1], m[2]), true
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[1], m[2], tool)
 		},
 	},
 	{ // [text|./]
 		Pattern: regexp.MustCompile(`\[(.*?)\|(\..*?)\]`),
-		Replace: func(m []string) (string, bool) {
-			return makeLink(m[1], m[2]), true
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[1], m[2], tool)
 		},
 	},
 	{ // http://example.com/to{text}
 		Pattern: regexp.MustCompile(`(https?://[^\{\n]*?)\{([^\}]*)\}`),
-		Replace: func(m []string) (string, bool) {
-			return makeLink(m[2], m[1]), true
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[2], m[1], tool)
 		},
 	},
 	{ // http://example.com
 		Pattern: regexp.MustCompile(`https?\:\/\/\S*`),
-		Replace: func(m []string) (string, bool) {
-			return makeLink(m[0], m[0]), true
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[0], m[0], tool)
 		},
 	},
 	{ // [[text|PageName]]
 		Pattern: regexp.MustCompile(`\[\[(.*?)\|(.*?)\]\]`),
-		Replace: func(m []string) (string, bool) {
-			return makeLink(m[1], pageToUrl(m[2])), true
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[1], pageToUrl(m[2]), tool)
 		},
 	},
 	{ // [[PageName]]
 		Pattern: regexp.MustCompile(`\[\[(.*?)\]\]`),
-		Replace: func(m []string) (string, bool) {
-			return makeLink(m[1], pageToUrl(m[1])), true
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[1], pageToUrl(m[1]), tool)
 		},
 	},
 	{ // >>{PageName}{text}
 		Pattern: regexp.MustCompile(`>>\{(.*?)\}\{(.*?)\}`),
-		Replace: func(m []string) (string, bool) {
-			return makeLink(m[2], pageToUrl(m[1])), true
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[2], pageToUrl(m[1]), tool)
 		},
 	},
 	{ // >>{Page}
 		Pattern: regexp.MustCompile(`>>\{(.*?)\}`),
-		Replace: func(m []string) (string, bool) {
-			return makeLink(m[1], pageToUrl(m[1])), true
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[1], pageToUrl(m[1]), tool)
 		},
 	},
 	{ // <<{filename}{text}
 		Pattern: regexp.MustCompile(`<<\{(.*?)\}\{(.*?)\}`),
-		Replace: func(m []string) (string, bool) {
-			return makeLink(m[2], m[1]), true
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[2], m[1], tool)
 		},
 	},
 	{ // <<{filename}
 		Pattern: regexp.MustCompile(`<<\{(.*?)\}`),
-		Replace: func(m []string) (string, bool) {
-			return makeLink(m[1], m[1]), true
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[1], m[1], tool)
 		},
 	},
 	{ // ''''big''''
 		Pattern: regexp.MustCompile(`''''(.*?)''''`),
-		Replace: func(m []string) (string, bool) {
-			return "**" + m[1] + "**", true
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("**") + m[1] + tool.Seal("**")
 		},
 	},
 	{ // '''bold'''
 		Pattern: regexp.MustCompile(`'''(.*?)'''`),
-		Replace: func(m []string) (string, bool) {
-			return "**" + m[1] + "**", true
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("**") + m[1] + tool.Seal("**")
 		},
 	},
 	{ // ''italic''
 		Pattern: regexp.MustCompile(`''(.*?)''`),
-		Replace: func(m []string) (string, bool) {
-			return "*" + m[1] + "*", true
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("*") + m[1] + tool.Seal("*")
 		},
 	},
 	{ // ==strike=={   }
 		Pattern: regexp.MustCompile(`==(.*?)=={(.*?)}`),
-		Replace: func(m []string) (string, bool) {
-			return "~~" + m[1] + "~~ **" + m[2] + "**", true
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("~~") + m[1] + tool.Seal("~~ **") + m[2] + tool.Seal("**")
 		},
 	},
 	{ // ==strike==
 		Pattern: regexp.MustCompile(`==(.*?)==`),
-		Replace: func(m []string) (string, bool) {
-			return "~~" + m[1] + "~~", true
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("~~") + m[1] + tool.Seal("~~")
 		},
 	},
 	{ // ** list
 		Pattern: regexp.MustCompile(`(?m)^(\*+)\s*`),
-		Replace: func(m []string) (string, bool) {
+		Replace: func(m []string, tool convTool) string {
 			level := len(m[1])
 			var buffer strings.Builder
 			for i := 1; i < level; i++ {
 				buffer.WriteString("  ")
 			}
 			buffer.WriteString("* ")
-			return buffer.String(), true
+			return buffer.String()
 		},
 	},
 	{ // ++ numbered list
 		Pattern: regexp.MustCompile(`(?m)^(\++)(\s*)`),
-		Replace: func(m []string) (string, bool) {
+		Replace: func(m []string, tool convTool) string {
 			level := len(m[1])
 			var buffer strings.Builder
 			for i := 1; i < level; i++ {
@@ -209,59 +219,59 @@ var convTables = []convPair{
 			}
 			buffer.WriteString("1. ")
 			buffer.WriteString(m[2])
-			return buffer.String(), true
+			return tool.Seal(buffer.String())
 		},
 	},
 	{ // ## section
 		Pattern: regexp.MustCompile(`(?m)^(\!+)\s*`),
-		Replace: func(m []string) (string, bool) {
+		Replace: func(m []string, tool convTool) string {
 			switch len(m[1]) {
 			case 4: // <h1>
-				return "# ", true
+				return tool.Seal("# ")
 			case 3: // <h3>
-				return "### ", true
+				return tool.Seal("### ")
 			case 2: // <h4>
-				return "#### ", true
+				return tool.Seal("#### ")
 			case 1: // <H5>
-				return "##### ", true
+				return tool.Seal("##### ")
 			default:
-				return "", false
+				return m[0]
 			}
 		},
 	},
 	{ // :: item description
 		Pattern: regexp.MustCompile(`(?m)^\s*::\s*`),
-		Replace: func(m []string) (string, bool) {
-			return "  * ", true
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("  * ")
 		},
 	},
 	{ // :: item description
 		Pattern: regexp.MustCompile(`(?m)^\s*:\s*`),
-		Replace: func(m []string) (string, bool) {
-			return "* ", true
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("* ")
 		},
 	},
 	{ // <<<< ... >>>> <h5>
-		Pattern: regexp.MustCompile(`(?m)^<<<<.*?>>>>`),
-		Replace: func(m []string) (string, bool) {
-			return "#### " + m[0][4:len(m[0])-4], true
+		Pattern: regexp.MustCompile(`(?m)^<<<<(.*?)>>>>`),
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("#### ") + m[1]
 		},
 	},
 	{ // <<< ... >>> <h4>
-		Pattern: regexp.MustCompile(`(?m)^<<<.*?>>>`),
-		Replace: func(m []string) (string, bool) {
-			return "### " + m[0][3:len(m[0])-3], true
+		Pattern: regexp.MustCompile(`(?m)^<<<(.*?)>>>`),
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("### ") + m[1]
 		},
 	},
 	{ // << ... >> <h3>
-		Pattern: regexp.MustCompile(`(?m)^<<.*?>>`),
-		Replace: func(m []string) (string, bool) {
-			return "### " + m[0][2:len(m[0])-2], true
+		Pattern: regexp.MustCompile(`(?m)^<<(.*?)>>`),
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("### ") + m[1]
 		},
 	},
 	{ // ||
 		Pattern: regexp.MustCompile("(?s)\n\n(\\|\\|.*?)\n\n"),
-		Replace: func(m []string) (string, bool) {
+		Replace: func(m []string, tool convTool) string {
 			table := [][]string{}
 			ncolumns := 0
 			for _, line := range strings.Split(m[1], "||") {
@@ -282,7 +292,7 @@ var convTables = []convPair{
 			}
 			var buf strings.Builder
 			if len(table) <= 0 {
-				return "", false
+				return ""
 			}
 			fmt.Fprintln(&buf)
 			for _, c := range table[0] {
@@ -300,20 +310,16 @@ var convTables = []convPair{
 				fmt.Fprintln(&buf)
 			}
 			fmt.Fprintln(&buf)
-			return buf.String(), true
+			return tool.Seal(buf.String())
 		},
 	},
 	{ // ""
 		Pattern: regexp.MustCompile("(?s)\n\"\"(.*?)\n\n"),
-		Replace: func(m []string) (string, bool) {
-			return fmt.Sprintf("\n> %s\n", chomp(m[1])), true
-		},
+		Replace: blockQuote,
 	},
 	{ // 6< >9
 		Pattern: regexp.MustCompile(`(?s)6<(.*?)>9`),
-		Replace: func(m []string) (string, bool) {
-			return fmt.Sprintf("\n> %s\n", chomp(m[1])), true
-		},
+		Replace: blockQuote,
 	},
 }
 
@@ -452,12 +458,17 @@ func (ses *Session) cmdComment() string {
 	return buffer.String()
 }
 
+func (ses *Session) MakeFootNote(desc string) string {
+	mark := fmt.Sprintf("[^fn%d]", len(ses.FootNote))
+	ses.FootNote = append(ses.FootNote, desc)
+	return mark
+}
+
 func (ses *Session) convInline(text string) string {
 	text = ses.verb(text)
 	for _, c := range convTables {
-		text = c.Conv(text, ses.Seal)
+		text = c.Conv(text, ses)
 	}
-	fn := []string{}
 	text = rxCommand.ReplaceAllStringFunc(text, func(s string) string {
 		cmdline := s[2 : len(s)-2]
 		field := strings.Fields(cmdline)
@@ -465,8 +476,7 @@ func (ses *Session) convInline(text string) string {
 			arg := strings.TrimSpace(cmdline[len(field[0]):])
 			switch field[0] {
 			case "fn":
-				s = fmt.Sprintf("[^fn%d]", len(fn))
-				fn = append(fn, arg)
+				s = ses.MakeFootNote(arg)
 			case "comment":
 				s = ses.cmdComment()
 			case "recentdays":
@@ -479,14 +489,15 @@ func (ses *Session) convInline(text string) string {
 		}
 		return s
 	})
-	if len(fn) > 0 {
+	if len(ses.FootNote) > 0 {
 		var buffer strings.Builder
 		buffer.WriteString(text)
 		buffer.Write([]byte{'\n', '\n'})
-		for i, note := range fn {
+		for i, note := range ses.FootNote {
 			fmt.Fprintf(&buffer, "[^fn%d]: %s\n", i, note)
 		}
 		text = buffer.String()
+		ses.FootNote = ses.FootNote[:0]
 	}
 	return text
 }

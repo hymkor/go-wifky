@@ -10,10 +10,11 @@ import (
 )
 
 type Session struct {
-	WorkDir string
-	Source  string
-	Folder  string
-	seals   []string
+	WorkDir  string
+	Source   string
+	Folder   string
+	seals    []string
+	FootNote []string
 }
 
 func newSession() *Session {
