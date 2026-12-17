@@ -57,7 +57,7 @@ func mains(args []string) error {
 			}
 			name := entry.Name()
 			ext := filepath.Ext(name)
-			if !strings.EqualFold(ext, ".txt") {
+			if !strings.EqualFold(ext, ".md") {
 				continue
 			}
 			title := name[:len(name)-len(ext)]
