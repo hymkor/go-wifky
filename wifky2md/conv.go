@@ -370,7 +370,7 @@ func (ses *Session) cmdRecentDays(countStr string) string {
 		return t1.After(t2)
 	})
 	var buffer strings.Builder
-	buffer.WriteByte('\n')
+	buffer.WriteString("\n<!-- recentdays:begin -->\n")
 	date := ""
 	for _, entry := range entries {
 		name := entry.Name()
@@ -391,7 +391,7 @@ func (ses *Session) cmdRecentDays(countStr string) string {
 		page := name[:len(name)-len(ext)]
 		fmt.Fprintf(&buffer, "  - [%s](%s.md)\n", utils.ToSafeName(page), utils.ToSafeUrl(page))
 	}
-	buffer.WriteByte('\n')
+	buffer.WriteString("<!-- recentdays:end -->\n")
 	return buffer.String()
 }
 
@@ -417,7 +417,7 @@ func (ses *Session) cmdRecentDiary(countStr string) string {
 		return t1.After(t2)
 	})
 	var buffer strings.Builder
-	buffer.WriteByte('\n')
+	buffer.WriteString("\n<!-- recentdiary:begin -->\n")
 	for _, entry := range entries {
 		name := entry.Name()
 		ext := filepath.Ext(name)
@@ -430,7 +430,7 @@ func (ses *Session) cmdRecentDiary(countStr string) string {
 		page := name[:len(name)-len(ext)]
 		fmt.Fprintf(&buffer, "- [%s](%s.md)\n", utils.ToSafeName(page), utils.ToSafeUrl(page))
 	}
-	buffer.WriteByte('\n')
+	buffer.WriteString("<!-- recentdiary:end -->\n")
 	return buffer.String()
 }
 
