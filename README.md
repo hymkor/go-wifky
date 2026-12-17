@@ -119,7 +119,7 @@ stamp ./index.dat > timestamp.txt
 
 ```
 wifky2fs -eucjp $(DATDIR) $(MDDIR)
-indexpage doc > $(MDDIR)/IndexPage.md
+indexpage $(MDDIR) > $(MDDIR)/IndexPage.md
 indexpage -r $(MDDIR) > $(MDDIR)/RecentPage.md
 
 ```
