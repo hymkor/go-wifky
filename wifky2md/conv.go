@@ -512,7 +512,7 @@ func preprocess(s string) string {
 	return s
 }
 
-func ConvFile(fname string, workDir string, out io.Writer) error {
+func (cfg Config) ConvFile(fname string, out io.Writer) error {
 	fd, err := os.Open(fname)
 	if err != nil {
 		return fmt.Errorf("%s: %w", fname, err)
@@ -530,10 +530,16 @@ func ConvFile(fname string, workDir string, out io.Writer) error {
 	}
 
 	title := utils.WithoutExt(filepath.Base(fname))
+	if cfg.WorkDir == "" {
+		cfg.WorkDir = "."
+	}
+	if cfg.TzFunc == nil {
+		cfg.TzFunc = func(t time.Time) time.Time { return t }
+	}
 	session := &Session{
-		WorkDir: workDir,
-		Source:  fname,
-		Folder:  title + ".files",
+		Config: &cfg,
+		Source: fname,
+		Folder: title + ".files",
 	}
 	source := preprocess(string(sourceBin))
 	source = session.convInline(source)

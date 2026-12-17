@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"golang.org/x/text/encoding"
 	"golang.org/x/text/encoding/japanese"
@@ -18,6 +19,7 @@ import (
 type Config struct {
 	Verbose bool `flag:"v,Make verbose mode"`
 	EucJp   bool `flag:"eucjp,Read sources as euc-jp"`
+	Utc     bool `flag:"utc,Use UTC"`
 }
 
 func (cfg Config) Run(args []string) error {
@@ -38,10 +40,14 @@ func (cfg Config) Run(args []string) error {
 	if err != nil {
 		return err
 	}
-	return MakeMarkdowns(rs, log)
+	return cfg.MakeMarkdowns(rs, log)
 }
 
-func MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) error {
+func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) error {
+	tzfunc := (time.Time).Local
+	if cfg.Utc {
+		tzfunc = (time.Time).UTC
+	}
 	for _, result := range resultSet {
 		markdown := utils.WithoutExt(result.NewPath) + ".md"
 		fd, err := os.Create(markdown)
@@ -55,7 +61,10 @@ func MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) error {
 			fmt.Fprintf(fd, "## %s\n\n", section)
 		}
 		fmt.Fprintf(fd, "<!-- source: %s -->\n", result.OrgInfo.Name())
-		err = wifky2md.ConvFile(result.NewPath, filepath.Dir(result.NewPath), fd)
+		err = wifky2md.Config{
+			WorkDir: filepath.Dir(result.NewPath),
+			TzFunc:  tzfunc,
+		}.ConvFile(result.NewPath, fd)
 		fd.Close()
 		if err != nil {
 			return err

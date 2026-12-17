@@ -5,12 +5,18 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hymkor/go-wifky/internal/utils"
 )
 
+type Config struct {
+	WorkDir string
+	TzFunc  func(time.Time) time.Time
+}
+
 type Session struct {
-	WorkDir  string
+	*Config
 	Source   string
 	Folder   string
 	seals    []string

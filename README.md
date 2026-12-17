@@ -53,7 +53,8 @@ wifky のデータディレクトリ以下を markdown ファイルとリンク�
 
 オプション：  
 　`-eucjp`：ファイル名・ソースの文字コードとして EUC-JP が使われている  
-　`-v`：標準エラー出力に動作過程を表示する
+　`-v`：標準エラー出力に動作過程を表示する  
+　`-utc` : 時刻表現に UTC を使う
 
 indexpage
 ---------
@@ -117,7 +118,7 @@ stamp ./index.dat > timestamp.txt
 (3) wifky のデータディレクトリ → GitHub 向け markdownファイル等一式
 
 ```
-wifky2fs -eucjp $(DATDIR) $(MDDIR)
+wifky2fs -utc -eucjp $(DATDIR) $(MDDIR)
 indexpage -utc $(MDDIR) > $(MDDIR)/IndexPage.md
 indexpage -utc -r $(MDDIR) > $(MDDIR)/RecentPage.md
 ```
