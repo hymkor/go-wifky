@@ -10,7 +10,10 @@ import (
 	"time"
 )
 
-var flagRecent = flag.Bool("r", false, "Recent Mode")
+var (
+	flagRecent = flag.Bool("r", false, "Recent Mode")
+	flagUtc    = flag.Bool("utc", false, "Use UTC")
+)
 
 func toSafeName(s string) string {
 	s = strings.ReplaceAll(s, "[", "&#x005B;")
@@ -31,6 +34,10 @@ func mains(args []string) error {
 		fmt.Print("## RecentPage\n\n")
 	} else {
 		fmt.Print("## IndexPage\n\n")
+	}
+	tzfunc := (time.Time).Local
+	if *flagUtc {
+		tzfunc = (time.Time).UTC
 	}
 	for _, dirName := range args {
 		entries, err := os.ReadDir(dirName)
@@ -68,7 +75,7 @@ func mains(args []string) error {
 				tm = info.ModTime()
 			}
 			fmt.Printf("- %[1]s [%s](%s.md)\n",
-				tm.Format("2006/01/02 15:04:05"),
+				tzfunc(tm).Format("2006/01/02 15:04:05"),
 				toSafeName(title),
 				toSafeUrl(title))
 		}

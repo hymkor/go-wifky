@@ -63,13 +63,12 @@ indexpage
 インストール：  
 　``go install github.com/hymkor/go-wifky/cmd/indexpage@latest``
 
-
 実行：  
 　``indexpage {オプション…} (wifky2fsの出力先ディレクトリ) > (作品ページ名).md``
 
 オプション：  
-　``-r``： 更新時間降順でソートする（指定しない時はファイル名の昇順）
-
+　`-r`： 更新時間降順でソートする（指定しない時はファイル名の昇順）  
+　`-utc`： 時刻表現に UTC を使う
 
 stamp
 -----
@@ -119,9 +118,8 @@ stamp ./index.dat > timestamp.txt
 
 ```
 wifky2fs -eucjp $(DATDIR) $(MDDIR)
-indexpage $(MDDIR) > $(MDDIR)/IndexPage.md
-indexpage -r $(MDDIR) > $(MDDIR)/RecentPage.md
-
+indexpage -utc $(MDDIR) > $(MDDIR)/IndexPage.md
+indexpage -utc -r $(MDDIR) > $(MDDIR)/RecentPage.md
 ```
 
 - `$(DATDIR)` … wifky のデータディレクトリ(wifky.dat)をダウンロードした場所
