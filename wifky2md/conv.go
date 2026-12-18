@@ -321,6 +321,10 @@ var convTables = []convPair{
 		Pattern: regexp.MustCompile(`(?s)6<(.*?)>9`),
 		Replace: blockQuote,
 	},
+	{ // <blockquote></blockquote>
+		Pattern: regexp.MustCompile(`(?s)\\?<blockquote\\?>(.*?)\\?</blockquote\\?>`),
+		Replace: blockQuote,
+	},
 }
 
 var (
