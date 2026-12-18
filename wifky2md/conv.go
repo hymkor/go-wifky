@@ -295,22 +295,27 @@ var convTables = []convPair{
 				return ""
 			}
 			fmt.Fprintln(&buf)
+			bar := tool.Seal("|")
 			for _, c := range table[0] {
-				fmt.Fprintf(&buf, "| %s ", strings.ReplaceAll(c, "\n", " "))
+				fmt.Fprintf(&buf, "%s %s ", bar, strings.ReplaceAll(c, "\n", " "))
 			}
 			fmt.Fprintln(&buf)
+			var tmp strings.Builder
 			for i := 0; i < ncolumns; i++ {
-				buf.WriteString("|--")
+				tmp.WriteString("|--")
 			}
-			fmt.Fprintln(&buf)
+			fmt.Fprintln(&tmp)
+			buf.WriteString(tool.Seal(tmp.String()))
 			for _, line := range table[1:] {
 				for _, c := range line {
-					fmt.Fprintf(&buf, "| %s ", strings.ReplaceAll(c, "\n", " "))
+					fmt.Fprintf(&buf, "%s %s ",
+						bar,
+						strings.ReplaceAll(c, "\n", " "))
 				}
 				fmt.Fprintln(&buf)
 			}
 			fmt.Fprintln(&buf)
-			return tool.Seal(buf.String())
+			return buf.String()
 		},
 	},
 	{ // ""
