@@ -499,6 +499,30 @@ func (ses *Session) convInline(text string) string {
 				s = ses.cmdRecentDays(arg)
 			case "recentdiary":
 				s = ses.cmdRecentDiary(arg)
+			case "lt":
+				s = ses.Seal(`\<`)
+			case "gt":
+				s = ses.Seal(`\>`)
+			case "amp":
+				s = ses.Seal(`\&`)
+			case "lp":
+				s = ses.Seal(`(`)
+			case "rp":
+				s = ses.Seal(`)`)
+			case "lb":
+				s = ses.Seal(`[`)
+			case "rb":
+				s = ses.Seal(`]`)
+			case "null":
+				s = ""
+			case "ll":
+				s = ses.Seal(`((`)
+			case "rr":
+				s = ses.Seal(`))`)
+			case "v":
+				s = ses.Seal("&" + arg + ";")
+			case "bq":
+				s = ses.Seal("&#96;")
 			default:
 				s = fmt.Sprintf("<!-- %s -->", s)
 			}
