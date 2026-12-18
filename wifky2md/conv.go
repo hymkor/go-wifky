@@ -443,8 +443,13 @@ func (ses *Session) cmdRecentDiary(countStr string) string {
 	return buffer.String()
 }
 
-func (ses *Session) cmdComment() string {
-	fd, err := os.Open(filepath.Join(utils.WithoutExt(ses.Source)+".files", "comment.0"))
+func (ses *Session) cmdComment(suffix string) string {
+	if suffix == "" {
+		suffix = "0"
+	} else {
+		suffix, _, _ = strings.Cut(suffix, " ")
+	}
+	fd, err := os.Open(filepath.Join(utils.WithoutExt(ses.Source)+".files", "comment."+suffix))
 	if err != nil {
 		return fmt.Sprintf("%s: %v", ses.Folder, err.Error())
 	}
@@ -494,7 +499,7 @@ func (ses *Session) convInline(text string) string {
 			case "fn":
 				s = ses.MakeFootNote(arg)
 			case "comment":
-				s = ses.cmdComment()
+				s = ses.cmdComment(arg)
 			case "recentdays":
 				s = ses.cmdRecentDays(arg)
 			case "recentdiary":
