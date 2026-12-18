@@ -70,7 +70,7 @@ func makeLink(text, url string, tool convTool) string {
 	if isNgUrl(url) {
 		unlinkedUrl := fmt.Sprintf("~~%c<!-- -->%s~~", url[0], url[1:])
 		if text == url {
-			return unlinkedUrl
+			return tool.Seal(unlinkedUrl)
 		}
 		marker := tool.MakeFootNote(phrase + unlinkedUrl)
 		return tool.Seal(fmt.Sprintf("~~%s~~%s", text, marker))
