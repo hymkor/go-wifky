@@ -464,11 +464,18 @@ func (ses *Session) MakeFootNote(desc string) string {
 	return mark
 }
 
+var rxDetag = strings.NewReplacer(
+	`<`, `\<`,
+	`>`, `\>`,
+	`&`, `\&`,
+)
+
 func (ses *Session) convInline(text string) string {
 	text = ses.verb(text)
 	for _, c := range convTables {
 		text = c.Conv(text, ses)
 	}
+	text = rxDetag.Replace(text)
 	text = rxCommand.ReplaceAllStringFunc(text, func(s string) string {
 		cmdline := s[2 : len(s)-2]
 		field := strings.Fields(cmdline)
