@@ -64,16 +64,21 @@ func isNgUrl(url string) bool {
 		strings.Contains(url, "osdn.jp")
 }
 
-func makeLink(text, url string, tool convTool) string {
+func makeNgLink(text, url string, tool convTool) string {
 	const phrase = "Link removed for security reasons: "
 
+	unlinkedUrl := fmt.Sprintf("~~%c<!-- -->%s~~", url[0], url[1:])
+	if text == url {
+		return tool.Seal(unlinkedUrl)
+	}
+	marker := tool.MakeFootNote(phrase + unlinkedUrl)
+	return tool.Seal(fmt.Sprintf("~~%s~~%s", text, marker))
+}
+
+func makeLink(text, url string, tool convTool) string {
+
 	if isNgUrl(url) {
-		unlinkedUrl := fmt.Sprintf("~~%c<!-- -->%s~~", url[0], url[1:])
-		if text == url {
-			return tool.Seal(unlinkedUrl)
-		}
-		marker := tool.MakeFootNote(phrase + unlinkedUrl)
-		return tool.Seal(fmt.Sprintf("~~%s~~%s", text, marker))
+		return makeNgLink(text, url, tool)
 	}
 	var buffer strings.Builder
 
@@ -119,10 +124,22 @@ var convTables = []convPair{
 			return makeLink(m[1], m[2], tool)
 		},
 	},
+	{ // ==http://example.com/to{text}==
+		Pattern: regexp.MustCompile(`==(https?://[^\{\n]*?)\{([^\}]*)\}==`),
+		Replace: func(m []string, tool convTool) string {
+			return makeNgLink(m[2], m[1], tool)
+		},
+	},
 	{ // http://example.com/to{text}
 		Pattern: regexp.MustCompile(`(https?://[^\{\n]*?)\{([^\}]*)\}`),
 		Replace: func(m []string, tool convTool) string {
 			return makeLink(m[2], m[1], tool)
+		},
+	},
+	{ // ==http://example.com==
+		Pattern: regexp.MustCompile(`==(https?\:\/\/[^=]*?)==`),
+		Replace: func(m []string, tool convTool) string {
+			return makeLink(m[1], m[1], tool)
 		},
 	},
 	{ // http://example.com
