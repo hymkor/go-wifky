@@ -223,7 +223,7 @@ var convTables = []convPair{
 			level := len(m[1])
 			var buffer strings.Builder
 			for i := 1; i < level; i++ {
-				buffer.WriteString("  ")
+				buffer.WriteString("    ")
 			}
 			buffer.WriteString("* ")
 			return buffer.String()
@@ -235,7 +235,7 @@ var convTables = []convPair{
 			level := len(m[1])
 			var buffer strings.Builder
 			for i := 1; i < level; i++ {
-				buffer.WriteString("  ")
+				buffer.WriteString("    ")
 			}
 			buffer.WriteString("1. ")
 			buffer.WriteString(m[2])
