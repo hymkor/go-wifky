@@ -31,6 +31,7 @@ func newSession() *Session {
 
 func (ses *Session) Seal(s string) string {
 	s = strings.ReplaceAll(s, "\f", utils.ToSafeUrl(ses.Folder))
+	s = ses.Unseal(s)
 	id := len(ses.seals)
 	ses.seals = append(ses.seals, s)
 	return fmt.Sprintf("\a(%d)", id)

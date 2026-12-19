@@ -588,15 +588,8 @@ func (cfg Config) ConvFile(fname string, out io.Writer) error {
 	}
 	source := preprocess(string(sourceBin))
 	source = session.convInline(source)
-	for {
-		result := session.Unseal(source)
-		if result == source {
-			if stamp != "" {
-				fmt.Fprintf(out, "<!-- timestamp: %s -->\n", stamp)
-			}
-			_, err = io.WriteString(out, result)
-			return err
-		}
-		source = result
-	}
+	source = session.Unseal(source)
+	fmt.Fprintf(out, "<!-- timestamp: %s -->\n", stamp)
+	_, err = io.WriteString(out, source)
+	return err
 }
