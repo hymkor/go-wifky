@@ -113,12 +113,6 @@ func blockQuote(m []string, tool convTool) string {
 }
 
 var convTables = []convPair{
-	{ // 8< >8
-		Pattern: regexp.MustCompile(`(?s)8<(.*?)>8`),
-		Replace: func(m []string, tool convTool) string {
-			return tool.Seal(fmt.Sprintf("```\n%s\n```\n", chomp(m[1])))
-		},
-	},
 	{
 		Pattern: regexp.MustCompile(`(?m)^//.*$`),
 		Replace: func(m []string, _ convTool) string {
@@ -365,7 +359,7 @@ var convTables = []convPair{
 }
 
 var (
-	rxVerb    = regexp.MustCompile("`.`")
+	rxVerb    = regexp.MustCompile("(?:`.`)|(?:8<)|(?:<pre>)")
 	rxCommand = regexp.MustCompile(`\(\(.*?\)\)`)
 )
 
@@ -376,6 +370,12 @@ func (ses *Session) verb(text string) string {
 			return text
 		}
 		marker := text[start[0]:start[1]]
+		switch marker {
+		case "8<":
+			marker = ">8"
+		case "<pre>":
+			marker = "</pre>"
+		}
 		end := strings.Index(text[start[1]:], marker)
 		if end < 0 {
 			return text
@@ -383,7 +383,11 @@ func (ses *Session) verb(text string) string {
 		var buffer strings.Builder
 		buffer.WriteString(text[:start[0]])
 		body := text[start[1]:][:end]
-		buffer.WriteString(ses.Seal("`` " + body + " ``"))
+		if strings.HasPrefix(body, "\n") {
+			buffer.WriteString(ses.Seal("```" + body + "```"))
+		} else {
+			buffer.WriteString(ses.Seal("`` " + body + " ``"))
+		}
 		buffer.WriteString(text[start[1]:][end+len(marker):])
 		text = buffer.String()
 	}
