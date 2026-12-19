@@ -38,6 +38,18 @@ func TestConv(t *testing.T) {
 			"<<{filename.jpg}",
 			"![filename.jpg](./filename.jpg)",
 		},
+		{
+			"foo\n<blockquote>\nAHAHA\nIHIHI\n</blockquote>\nbar",
+			"foo\n> AHAHA\n> IHIHI\nbar",
+		},
+		{
+			"foo\n6<\nAHAHA\nIHIHI\n>9\nbar",
+			"foo\n> AHAHA\n> IHIHI\nbar",
+		},
+		{
+			"foo\n\"\"AHAHA\nIHIHI\n\nbar",
+			"foo\n> AHAHA\n> IHIHI\nbar",
+		},
 	}
 
 	ses := newSession()

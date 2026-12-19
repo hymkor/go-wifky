@@ -101,7 +101,15 @@ func makeLink(text, url string, tool convTool) string {
 }
 
 func blockQuote(m []string, tool convTool) string {
-	return fmt.Sprintf("\n%s%s\n", tool.Seal("> "), chomp(m[1]))
+	marker := tool.Seal("> ")
+	s := strings.TrimRight(m[1], "\r\n")
+	s = strings.TrimLeft(s, "\r\n")
+	s = strings.ReplaceAll(s, "\n   ", "\n \u3000")
+	if after, found := strings.CutPrefix(s, "   "); found {
+		s = " \u3000" + after
+	}
+	s = strings.ReplaceAll(s, "\n", "\n"+marker)
+	return marker + s
 }
 
 var convTables = []convPair{
@@ -342,7 +350,9 @@ var convTables = []convPair{
 	},
 	{ // ""
 		Pattern: regexp.MustCompile("(?s)\n\"\"(.*?)\n\n"),
-		Replace: blockQuote,
+		Replace: func(m []string, tool convTool) string {
+			return "\n" + blockQuote(m, tool) + "\n"
+		},
 	},
 	{ // 6< >9
 		Pattern: regexp.MustCompile(`(?s)6<(.*?)>9`),
