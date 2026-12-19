@@ -21,6 +21,7 @@ import (
 type convTool interface {
 	MakeFootNote(desc string) string
 	Seal(target string) string
+	FilesFolder() string
 }
 
 type convPair struct {
@@ -92,7 +93,8 @@ func makeLink(text, url string, tool convTool) string {
 	}
 	fmt.Fprintf(&buffer, "[%s](", utils.ToSafeName(text))
 	if !strings.HasPrefix(url, "http") && ext != ".md" {
-		buffer.WriteString("\f/")
+		buffer.WriteString(utils.ToSafeUrl(tool.FilesFolder()))
+		buffer.WriteByte('/')
 	}
 	fmt.Fprintf(&buffer, "%s)", utils.ToSafeUrl(url))
 	return tool.Seal(buffer.String())
