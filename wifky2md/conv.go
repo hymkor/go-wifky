@@ -80,6 +80,9 @@ func makeLink(text, url string, tool convTool) string {
 	if isNgUrl(url) {
 		return makeNgLink(text, url, tool)
 	}
+	if text == url && strings.HasPrefix(url, "http") {
+		return tool.Seal(url)
+	}
 	var buffer strings.Builder
 
 	ext := strings.ToLower(path.Ext(url))
