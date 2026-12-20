@@ -496,6 +496,7 @@ func (ses *Session) cmdComment(suffix string) string {
 
 	sc := bufio.NewScanner(fd)
 	var buffer strings.Builder
+	fmt.Fprintf(&buffer, "<!-- comment(%s):begin -->\n", suffix)
 	for sc.Scan() {
 		line := sc.Text()
 		field := strings.Split(line, "\t")
@@ -505,9 +506,10 @@ func (ses *Session) cmdComment(suffix string) string {
 				strings.ReplaceAll(field[2], "^r^n", "  \n"),
 				field[0])
 		} else {
-			fmt.Fprintf(&buffer, "<-- %#v -->", line)
+			fmt.Fprintf(&buffer, "<-- ignore: %#v -->", line)
 		}
 	}
+	buffer.WriteString("<!-- comment:end -->\n")
 	return buffer.String()
 }
 
