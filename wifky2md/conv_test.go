@@ -50,9 +50,16 @@ func TestConv(t *testing.T) {
 			"foo\n\"\"AHAHA\nIHIHI\n\nbar",
 			"foo\n> AHAHA\n> IHIHI\nbar",
 		},
+		{
+			">>{FrontPage}",
+			"[FrontPage](README.md)",
+		},
 	}
 
 	ses := newSession()
+	ses.Redirect = map[string]string{
+		"FrontPage": "README",
+	}
 	for _, test1 := range tests {
 		source := test1[0]
 		expect := test1[1]

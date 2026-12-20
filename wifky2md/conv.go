@@ -22,6 +22,7 @@ type convTool interface {
 	MakeFootNote(desc string) string
 	Seal(target string) string
 	FilesFolder() string
+	PageToUrl(page string) string
 }
 
 type convPair struct {
@@ -54,7 +55,12 @@ func chomp(s string) string {
 	return s
 }
 
-func pageToUrl(s string) string {
+func (ses *Session) PageToUrl(s string) string {
+	if ses.Redirect != nil {
+		if where, ok := ses.Redirect[s]; ok {
+			s = where
+		}
+	}
 	return utils.Sani.Replace(s) + ".md"
 }
 
@@ -158,25 +164,25 @@ var convTables = []convPair{
 	{ // [[text|PageName]]
 		Pattern: regexp.MustCompile(`\[\[(.*?)\|(.*?)\]\]`),
 		Replace: func(m []string, tool convTool) string {
-			return makeLink(m[1], pageToUrl(m[2]), tool)
+			return makeLink(m[1], tool.PageToUrl(m[2]), tool)
 		},
 	},
 	{ // [[PageName]]
 		Pattern: regexp.MustCompile(`\[\[(.*?)\]\]`),
 		Replace: func(m []string, tool convTool) string {
-			return makeLink(m[1], pageToUrl(m[1]), tool)
+			return makeLink(m[1], tool.PageToUrl(m[1]), tool)
 		},
 	},
 	{ // >>{PageName}{text}
 		Pattern: regexp.MustCompile(`>>\{(.*?)\}\{(.*?)\}`),
 		Replace: func(m []string, tool convTool) string {
-			return makeLink(m[2], pageToUrl(m[1]), tool)
+			return makeLink(m[2], tool.PageToUrl(m[1]), tool)
 		},
 	},
 	{ // >>{Page}
 		Pattern: regexp.MustCompile(`>>\{(.*?)\}`),
 		Replace: func(m []string, tool convTool) string {
-			return makeLink(m[1], pageToUrl(m[1]), tool)
+			return makeLink(m[1], tool.PageToUrl(m[1]), tool)
 		},
 	},
 	{ // <<{filename}{text}

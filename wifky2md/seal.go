@@ -8,8 +8,9 @@ import (
 )
 
 type Config struct {
-	WorkDir string
-	TzFunc  func(time.Time) time.Time
+	WorkDir  string
+	TzFunc   func(time.Time) time.Time
+	Redirect map[string]string
 }
 
 type Session struct {
@@ -23,6 +24,10 @@ type Session struct {
 func newSession() *Session {
 	return &Session{
 		Folder: ".",
+		Config: &Config{
+			WorkDir: ".",
+			TzFunc:  (time.Time).Local,
+		},
 	}
 }
 
