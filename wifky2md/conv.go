@@ -480,6 +480,9 @@ func (ses *Session) cmdRecentDiary(countStr string) string {
 }
 
 func (ses *Session) cmdComment(suffix string) string {
+	suffix = strings.TrimLeft(suffix, " \t")
+	suffix = strings.TrimPrefix(suffix, "-f")
+	suffix = strings.TrimLeft(suffix, " \t")
 	if suffix == "" {
 		suffix = "0"
 	} else {
