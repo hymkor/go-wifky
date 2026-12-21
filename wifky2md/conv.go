@@ -577,6 +577,8 @@ func (ses *Session) convInline(text string) string {
 				s = ses.Seal("&#96;")
 			case "br":
 				s = ses.Seal("<br />")
+			case "clear":
+				s = ses.Seal("<br clear />")
 			default:
 				s = fmt.Sprintf("<!-- %s -->", s)
 			}
