@@ -20,6 +20,8 @@ func ToSafeName(s string) string {
 func ToSafeUrl(s string) string {
 	s = strings.ReplaceAll(s, "[", "%5B")
 	s = strings.ReplaceAll(s, "]", "%5D")
+	s = strings.ReplaceAll(s, "(", "%28")
+	s = strings.ReplaceAll(s, ")", "%29")
 	s = strings.ReplaceAll(s, " ", "%20")
 	return s
 }

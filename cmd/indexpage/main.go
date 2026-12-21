@@ -8,26 +8,14 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/hymkor/go-wifky/internal/utils"
 )
 
 var (
 	flagRecent = flag.Bool("r", false, "Recent Mode")
 	flagUtc    = flag.Bool("utc", false, "Use UTC")
 )
-
-func toSafeName(s string) string {
-	s = strings.ReplaceAll(s, "[", "&#x005B;")
-	s = strings.ReplaceAll(s, "]", "&#x005D;")
-	s = strings.ReplaceAll(s, " ", "&#x0020;")
-	return s
-}
-
-func toSafeUrl(s string) string {
-	s = strings.ReplaceAll(s, "[", "%5B")
-	s = strings.ReplaceAll(s, "]", "%5D")
-	s = strings.ReplaceAll(s, " ", "%20")
-	return s
-}
 
 func mains(args []string) error {
 	if *flagRecent {
@@ -74,10 +62,10 @@ func mains(args []string) error {
 			if err == nil {
 				tm = info.ModTime()
 			}
-			fmt.Printf("- %[1]s [%s](%s.md)\n",
+			fmt.Printf("- %s [%s](%s.md)\n",
 				tzfunc(tm).Format("2006/01/02 15:04:05"),
-				toSafeName(title),
-				toSafeUrl(title))
+				utils.ToSafeName(title),
+				utils.ToSafeUrl(title))
 		}
 	}
 	return nil
