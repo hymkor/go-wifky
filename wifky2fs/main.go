@@ -151,11 +151,21 @@ func ConvOneFile(fname string,
 	}, err
 }
 
-func ConvFiles(srcDir, dstDir string, decoder *encoding.Decoder, log io.Writer) ([]*Result, error) {
+func ConvFiles(srcDir,
+	dstDir string,
+	decoder *encoding.Decoder,
+	redirect map[string]string,
+	log io.Writer) ([]*Result, error) {
+
 	resultSet := []*Result{}
 
 	err := ListDir(srcDir, decoder.Bytes, func(fn string, titles []string) error {
 		fullpath := filepath.Join(srcDir, fn)
+		if redirect != nil {
+			if newTitle, ok := redirect[titles[0]]; ok {
+				titles[0] = newTitle
+			}
+		}
 		result, err := ConvOneFile(
 			fullpath, titles, dstDir, decoder.Reader)
 		if err != nil {

@@ -20,6 +20,8 @@ type Config struct {
 	Verbose bool `flag:"v,Make verbose mode"`
 	EucJp   bool `flag:"eucjp,Read sources as euc-jp"`
 	Utc     bool `flag:"utc,Use UTC"`
+
+	FrontPageToREADME bool `flag:"frontpage-to-readme,Replace FromPage to README.md"`
 }
 
 func (cfg Config) Run(args []string) error {
@@ -36,7 +38,11 @@ func (cfg Config) Run(args []string) error {
 	} else {
 		decoder = encoding.Nop.NewDecoder()
 	}
-	rs, err := wifky2fs.ConvFiles(args[0], args[1], decoder, log)
+	redirect := map[string]string{}
+	if cfg.FrontPageToREADME {
+		redirect["FrontPage"] = "README"
+	}
+	rs, err := wifky2fs.ConvFiles(args[0], args[1], decoder, redirect, log)
 	if err != nil {
 		return err
 	}
@@ -47,6 +53,10 @@ func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) err
 	tzfunc := (time.Time).Local
 	if cfg.Utc {
 		tzfunc = (time.Time).UTC
+	}
+	redirect := map[string]string{}
+	if cfg.FrontPageToREADME {
+		redirect["FrontPage"] = "README"
 	}
 	for _, result := range resultSet {
 		markdown := utils.WithoutExt(result.NewPath) + ".md"
@@ -62,8 +72,9 @@ func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) err
 		}
 		fmt.Fprintf(fd, "<!-- source: %s -->\n", result.OrgInfo.Name())
 		err = wifky2md.Config{
-			WorkDir: filepath.Dir(result.NewPath),
-			TzFunc:  tzfunc,
+			WorkDir:  filepath.Dir(result.NewPath),
+			TzFunc:   tzfunc,
+			Redirect: redirect,
 		}.ConvFile(result.NewPath, fd)
 		fd.Close()
 		if err != nil {
