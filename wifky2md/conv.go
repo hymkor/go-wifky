@@ -575,6 +575,8 @@ func (ses *Session) convInline(text string) string {
 				s = ses.Seal("&" + arg + ";")
 			case "bq":
 				s = ses.Seal("&#96;")
+			case "br":
+				s = ses.Seal("<br />")
 			default:
 				s = fmt.Sprintf("<!-- %s -->", s)
 			}
