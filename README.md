@@ -18,6 +18,9 @@ wifky の文法で書かれたテキストファイルを markdown 形式にコ�
 実行：  
 　``wifky2md wifky-source.txt > markdown.md``
 
+オプション:  
+  `-frontpage-to-readme` : FrontPage へのリンクを README.md へ置き換える
+
 
 wifky2fs
 --------
@@ -54,7 +57,8 @@ wifky のデータディレクトリ以下を markdown ファイルとリンク�
 オプション：  
 　`-eucjp`：ファイル名・ソースの文字コードとして EUC-JP が使われている  
 　`-v`：標準エラー出力に動作過程を表示する  
-　`-utc` : 時刻表現に UTC を使う
+　`-utc` : 時刻表現に UTC を使う  
+  `-frontpage-to-readme` : FrontPage を README とする
 
 indexpage
 ---------
@@ -118,7 +122,7 @@ stamp ./index.dat > timestamp.txt
 (3) wifky のデータディレクトリ → GitHub 向け markdownファイル等一式
 
 ```
-wifky2fs -utc -eucjp $(DATDIR) $(MDDIR)
+wifky2fs -utc -eucjp -frontpage-to-readme $(DATDIR) $(MDDIR)
 indexpage -utc $(MDDIR) > $(MDDIR)/IndexPage.md
 indexpage -utc -r $(MDDIR) > $(MDDIR)/RecentPage.md
 ```
@@ -129,7 +133,8 @@ indexpage -utc -r $(MDDIR) > $(MDDIR)/RecentPage.md
 (4) markdownファイル等一式 → HTMLファイル群一式 
 
 ```
-for %%I in ($(MDDIR)\*.md) do minipage -sidebar $(MDDIR)\Sidebar.md $(MDDIR)\Header.md "%%~I" > "$(HTMLDIR)\%%~nI.html"
+for %%I in ($(MDDIR)\*.md) do minipage -readme-to-index -sidebar $(MDDIR)\Sidebar.md $(MDDIR)\Header.md "%%~I" > "$(HTMLDIR)\%%~nI.html"
+cd "$(HTMLDIR)" && $(MV) "README.html" "index.html"
 for /D %%I in ($(MDDIR)\*.files) do robocopy "%%~I" "$(HTMLDIR)\%%~nI.files" /E
 ```
 
