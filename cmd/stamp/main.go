@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"flag"
 	"fmt"
 	"io/fs"
 	"os"
@@ -10,17 +11,23 @@ import (
 	"time"
 )
 
-func mains(args []string) error {
-	if len(args) > 0 {
-		return dump(args)
+func mains(args []string, utc bool) error {
+	var loc *time.Location
+	if utc {
+		loc = time.UTC
 	} else {
-		return restore()
+		loc = time.Local
+	}
+	if len(args) > 0 {
+		return dump(args, loc)
+	} else {
+		return restore(loc)
 	}
 }
 
 const timeLayout = "20060102150405"
 
-func restore() error {
+func restore(loc *time.Location) error {
 	sc := bufio.NewScanner(os.Stdin)
 	for sc.Scan() {
 		line := sc.Text()
@@ -29,7 +36,7 @@ func restore() error {
 			return fmt.Errorf("line seperator not found: %#v", line)
 		}
 		filename = filepath.FromSlash(filename)
-		stamp, err := time.Parse(timeLayout, stampStr)
+		stamp, err := time.ParseInLocation(timeLayout, stampStr, loc)
 		if err != nil {
 			return fmt.Errorf("%w: %#v", err)
 		}
@@ -42,7 +49,7 @@ func restore() error {
 	return sc.Err()
 }
 
-func dump(args []string) error {
+func dump(args []string, loc *time.Location) error {
 	for _, dirName := range args {
 		err := filepath.WalkDir(
 			dirName,
@@ -55,7 +62,7 @@ func dump(args []string) error {
 					return err
 				}
 				fmt.Printf("%s\t%s\n",
-					info.ModTime().Format(timeLayout),
+					info.ModTime().In(loc).Format(timeLayout),
 					filepath.ToSlash(path))
 				return nil
 			},
@@ -67,8 +74,11 @@ func dump(args []string) error {
 	return nil
 }
 
+var flagUTC = flag.Bool("utc", false, "UTC")
+
 func main() {
-	if err := mains(os.Args[1:]); err != nil {
+	flag.Parse()
+	if err := mains(flag.Args(), *flagUTC); err != nil {
 		fmt.Fprintln(os.Stderr, err.Error())
 		os.Exit(1)
 	}
