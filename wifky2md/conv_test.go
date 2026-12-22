@@ -54,6 +54,10 @@ func TestConv(t *testing.T) {
 			">>{FrontPage}",
 			"[FrontPage](README.md)",
 		},
+		{
+			"```<<{…}```",
+			"`` <<{…} ``",
+		},
 	}
 
 	ses := newSession()

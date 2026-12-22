@@ -365,7 +365,7 @@ var convTables = []convPair{
 }
 
 var (
-	rxVerb    = regexp.MustCompile("(?:`.`)|(?:8<)|(?:<pre>)")
+	rxVerb    = regexp.MustCompile("(?:`[\u0000-\u007E]`)|(?:8<)|(?:<pre>)")
 	rxCommand = regexp.MustCompile(`\(\(.*?\)\)`)
 )
 
@@ -533,6 +533,12 @@ var rxDetag = strings.NewReplacer(
 
 func (ses *Session) convInline(text string) string {
 	text = ses.verb(text)
+	if ses.Debug {
+		// fmt.Fprintf(os.Stderr, "Debug: verb: %s\n", text)
+		for i, v := range ses.seals {
+			fmt.Fprintf(os.Stderr, "%d: %#v\n", i, v)
+		}
+	}
 	for _, c := range convTables {
 		text = c.Conv(text, ses)
 	}

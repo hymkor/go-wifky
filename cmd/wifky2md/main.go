@@ -10,9 +10,15 @@ import (
 	"github.com/hymkor/go-wifky/wifky2md"
 )
 
-var flagOutput = flag.Bool("O", false, "output BASE.md")
+var (
+	flagOutput = flag.Bool("O", false, "output BASE.md")
+	flagDebug  = flag.Bool("D", false, "debug")
+)
 
 func main1(filename string) error {
+	cfg := &wifky2md.Config{
+		Debug: *flagDebug,
+	}
 	if *flagOutput {
 		newfn := utils.WithoutExt(filename) + ".md"
 		fd, err := os.Create(newfn)
@@ -20,9 +26,9 @@ func main1(filename string) error {
 			return err
 		}
 		defer fd.Close()
-		return new(wifky2md.Config).ConvFile(filename, fd)
+		return cfg.ConvFile(filename, fd)
 	}
-	return new(wifky2md.Config).ConvFile(filename, os.Stdout)
+	return cfg.ConvFile(filename, os.Stdout)
 }
 
 func mains(args []string) error {
