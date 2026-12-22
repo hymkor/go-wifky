@@ -91,6 +91,8 @@ type Result struct {
 	OrgInfo fs.FileInfo
 }
 
+var rxBackNumber = regexp.MustCompile(`(?i)^~\d{6}_\d{6}\.txt$`)
+
 func ConvOneFile(fname string,
 	titles []string,
 	destinate string,
@@ -125,7 +127,8 @@ func ConvOneFile(fname string,
 		if err != nil {
 			return nil, fmt.Errorf("os.Create(%#v): %w", newPath, err)
 		}
-		if strings.HasPrefix(titles[1], "comment.") {
+		if strings.HasPrefix(titles[1], "comment.") ||
+			rxBackNumber.MatchString(titles[1]) {
 			_, err = io.Copy(w, decoder(r))
 		} else {
 			_, err = io.Copy(w, r)
