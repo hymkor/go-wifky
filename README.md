@@ -19,8 +19,9 @@ wifky の文法で書かれたテキストファイルを markdown 形式にコ�
 　``wifky2md wifky-source.txt > markdown.md``
 
 オプション:  
-  `-frontpage-to-readme` : FrontPage へのリンクを README.md へ置き換える
-
+  `-O` 標準出力に出さず、ソースの拡張子を .md にしたファイルとして生成する。
+       `wifky2md -O *.txt` といった使い方を想定  
+  `-D` デバッグ出力
 
 wifky2fs
 --------
