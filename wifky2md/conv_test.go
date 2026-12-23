@@ -58,6 +58,10 @@ func TestConv(t *testing.T) {
 			"```<<{…}```",
 			"`` <<{…} ``",
 		},
+		{
+			"\n<<+ FOO>>\n\n<<<+ BAR>>>\n\n",
+			"\n### 1. FOO\n\n#### 1.1. BAR\n\n",
+		},
 	}
 
 	ses := newSession()
@@ -69,7 +73,7 @@ func TestConv(t *testing.T) {
 		expect := test1[1]
 		result := ses.Unseal(ses.convInline(source))
 		if expect != result {
-			t.Fatalf("expect %v, but %v", expect, result)
+			t.Fatalf("expect %#v, but %#v", expect, result)
 		}
 	}
 }

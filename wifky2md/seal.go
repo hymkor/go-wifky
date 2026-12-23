@@ -16,10 +16,11 @@ type Config struct {
 
 type Session struct {
 	*Config
-	Source   string
-	Folder   string
-	seals    []string
-	FootNote []string
+	Source    string
+	Folder    string
+	seals     []string
+	FootNote  []string
+	SectionNo []int
 }
 
 func newSession() *Session {

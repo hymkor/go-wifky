@@ -23,6 +23,7 @@ type convTool interface {
 	Seal(target string) string
 	FilesFolder() string
 	PageToUrl(page string) string
+	SectionHeader(level int) string
 }
 
 type convPair struct {
@@ -290,13 +291,23 @@ var convTables = []convPair{
 	{ // <<<< ... >>>> <h5>
 		Pattern: regexp.MustCompile(`(?m)^<<<<(.*?)>>>>`),
 		Replace: func(m []string, tool convTool) string {
-			return tool.Seal("#### ") + m[1]
+			return tool.Seal("##### ") + m[1]
+		},
+	},
+	{ // <<<+ ... >>> <h4>
+		Pattern: regexp.MustCompile(`(?m)^(<<<?)\+(.*?)>?>>`),
+		Replace: func(m []string, tool convTool) string {
+			if m[1] == "<<<" {
+				return tool.Seal("#### "+tool.SectionHeader(1)) + m[2]
+			} else {
+				return tool.Seal("### "+tool.SectionHeader(0)) + m[2]
+			}
 		},
 	},
 	{ // <<< ... >>> <h4>
 		Pattern: regexp.MustCompile(`(?m)^<<<(.*?)>>>`),
 		Replace: func(m []string, tool convTool) string {
-			return tool.Seal("### ") + m[1]
+			return tool.Seal("#### ") + m[1]
 		},
 	},
 	{ // << ... >> <h3>
@@ -374,6 +385,20 @@ var (
 	rxVerb    = regexp.MustCompile("(?:`[\u0000-\u007E]`)|(?:8<)|(?:<pre>)")
 	rxCommand = regexp.MustCompile(`\(\(.*?\)\)`)
 )
+
+func (ses *Session) SectionHeader(level int) string {
+	for len(ses.SectionNo) <= level {
+		ses.SectionNo = append(ses.SectionNo, 0)
+	}
+	ses.SectionNo = ses.SectionNo[:level+1]
+
+	ses.SectionNo[level]++
+	var buffer strings.Builder
+	for _, v := range ses.SectionNo {
+		fmt.Fprintf(&buffer, "%d.", v)
+	}
+	return buffer.String()
+}
 
 func (ses *Session) verb(text string) string {
 	for {
