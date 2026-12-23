@@ -200,7 +200,7 @@ var convTables = []convPair{
 	{ // ''''big''''
 		Pattern: regexp.MustCompile(`''''(.*?)''''`),
 		Replace: func(m []string, tool convTool) string {
-			return tool.Seal("**") + m[1] + tool.Seal("**")
+			return tool.Seal("<big>") + m[1] + tool.Seal("</big>")
 		},
 	},
 	{ // '''bold'''
