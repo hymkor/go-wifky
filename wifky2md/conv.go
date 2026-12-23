@@ -635,6 +635,14 @@ func (ses *Session) convInline(text string) string {
 				s = ses.Seal("<br />")
 			case "clear":
 				s = ses.Seal("<br clear />")
+			case "sitename":
+				if ses.Setting != nil {
+					if v, ok := ses.Setting["sitename"]; ok {
+						s = ses.Seal(v)
+						break
+					}
+				}
+				fallthrough
 			default:
 				s = fmt.Sprintf("<!-- %s -->", s)
 			}

@@ -22,6 +22,7 @@ type Config struct {
 	Utc     bool `flag:"utc,Use UTC"`
 
 	FrontPageToREADME bool `flag:"frontpage-to-readme,Replace FromPage to README.md"`
+	setting           map[string]string
 }
 
 func (cfg Config) Run(args []string) error {
@@ -42,6 +43,14 @@ func (cfg Config) Run(args []string) error {
 	if cfg.FrontPageToREADME {
 		redirect["FrontPage"] = "README"
 	}
+
+	var err error
+	cfg.setting, err = readSetting(args[0], decoder.Bytes)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err.Error())
+		cfg.setting = map[string]string{}
+	}
+
 	rs, err := wifky2fs.ConvFiles(args[0], args[1], decoder, redirect, log)
 	if err != nil {
 		return err
@@ -75,6 +84,7 @@ func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) err
 			WorkDir:  filepath.Dir(result.NewPath),
 			TzFunc:   tzfunc,
 			Redirect: redirect,
+			Setting:  cfg.setting,
 		}.ConvFile(result.NewPath, fd)
 		fd.Close()
 		if err != nil {

@@ -12,6 +12,8 @@ type Config struct {
 	TzFunc   func(time.Time) time.Time
 	Redirect map[string]string
 	Debug    bool
+
+	Setting map[string]string
 }
 
 type Session struct {

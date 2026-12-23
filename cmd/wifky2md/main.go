@@ -11,13 +11,17 @@ import (
 )
 
 var (
-	flagOutput = flag.Bool("O", false, "output BASE.md")
-	flagDebug  = flag.Bool("D", false, "debug")
+	flagOutput   = flag.Bool("O", false, "output BASE.md")
+	flagDebug    = flag.Bool("D", false, "debug")
+	flagSitename = flag.String("sitename", "((sitename))", "set sitename")
 )
 
 func main1(filename string) error {
 	cfg := &wifky2md.Config{
 		Debug: *flagDebug,
+		Setting: map[string]string{
+			"sitename": *flagSitename,
+		},
 	}
 	if *flagOutput {
 		newfn := utils.WithoutExt(filename) + ".md"
