@@ -8,12 +8,15 @@ else
 endif
 GOBIN?=$(shell go env GOBIN)
 
-LIST=indexpage stamp wifky2md wifky2fs mdlint
+LIST=indexpage stamp wifky2md wifky2fs mdlint joinarticles
 EXES=$(foreach NAME,$(LIST),$(NAME)$(EXE))
 INSTALLED=$(foreach NAME,$(LIST),$(GOBIN)/$(NAME)$(EXE))
 
 all: $(EXES)
 install : $(INSTALLED)
+
+$(GOBIN)/joinarticles$(EXE) : joinarticles$(EXE)
+	go install ./cmd/joinarticles
 
 $(GOBIN)/mdlint$(EXE) : mdlint$(EXE)
 	go install ./cmd/mdlint
@@ -29,6 +32,10 @@ $(GOBIN)/wifky2fs$(EXE) : wifky2fs$(EXE)
 
 $(GOBIN)/wifky2md$(EXE) : wifky2md$(EXE)
 	go install ./cmd/wifky2md
+
+joinarticles$(EXE) : $(wildcard cmd/joinarticles/*.go)
+	go fmt ./cmd/joinarticles
+	go build ./cmd/joinarticles
 
 mdlint$(EXE) : $(wildcard cmd/mdlint/*.go internal/utils/*.go)
 	go fmt ./cmd/mdlint
