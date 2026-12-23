@@ -2,6 +2,8 @@ package wifky2md
 
 import (
 	"bufio"
+	"crypto/sha256"
+	"encoding/base32"
 	"fmt"
 	"io"
 	"os"
@@ -556,8 +558,19 @@ func (ses *Session) cmdComment(suffix string) string {
 	return buffer.String()
 }
 
+func makeFootnotePrefix(pageName string) string {
+	sum := sha256.Sum256([]byte(pageName))
+	return strings.ToLower(
+		base32.StdEncoding.WithPadding(base32.NoPadding).
+			EncodeToString(sum[:3]),
+	)[:4]
+}
+
 func (ses *Session) MakeFootNote(desc string) string {
-	mark := fmt.Sprintf("[^fn%d]", len(ses.FootNote))
+	if ses.FootNotePrefix == "" {
+		ses.FootNotePrefix = makeFootnotePrefix(filepath.Base(ses.Source))
+	}
+	mark := fmt.Sprintf("[^%s%d]", ses.FootNotePrefix, len(ses.FootNote))
 	ses.FootNote = append(ses.FootNote, desc)
 	return mark
 }
@@ -633,7 +646,7 @@ func (ses *Session) convInline(text string) string {
 		buffer.WriteString(text)
 		buffer.Write([]byte{'\n', '\n'})
 		for i, note := range ses.FootNote {
-			fmt.Fprintf(&buffer, "[^fn%d]: %s\n", i, note)
+			fmt.Fprintf(&buffer, "[^%s%d]: %s\n", ses.FootNotePrefix, i, note)
 		}
 		text = buffer.String()
 		ses.FootNote = ses.FootNote[:0]
