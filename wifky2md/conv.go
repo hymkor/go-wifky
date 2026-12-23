@@ -269,6 +269,12 @@ var convTables = []convPair{
 			}
 		},
 	},
+	{ // >> .... <<
+		Pattern: regexp.MustCompile(`(?s)\n *>>(.*)<< *?\n`),
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal("\n<p class=\"centering block\" align=\"center\">") + m[1] + tool.Seal(`</p>`)
+		},
+	},
 	{ // :: item description
 		Pattern: regexp.MustCompile(`(?m)^\s*::\s*`),
 		Replace: func(m []string, tool convTool) string {
