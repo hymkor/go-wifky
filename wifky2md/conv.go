@@ -635,6 +635,12 @@ func (ses *Session) convInline(text string) string {
 				s = ses.Seal("<br />")
 			case "clear":
 				s = ses.Seal("<br clear />")
+			case "menubar", "adminmenu":
+				if v := ses.MenuBar; v != "" {
+					s = ses.Seal(v)
+				} else {
+					s = fmt.Sprintf("<!-- %s -->", s)
+				}
 			case "sitename":
 				if ses.Setting != nil {
 					if v, ok := ses.Setting["sitename"]; ok {

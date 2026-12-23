@@ -14,6 +14,7 @@ type Config struct {
 	Debug    bool
 
 	Setting map[string]string
+	MenuBar string
 }
 
 type Session struct {

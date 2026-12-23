@@ -17,9 +17,10 @@ import (
 )
 
 type Config struct {
-	Verbose bool `flag:"v,Make verbose mode"`
-	EucJp   bool `flag:"eucjp,Read sources as euc-jp"`
-	Utc     bool `flag:"utc,Use UTC"`
+	Verbose bool   `flag:"v,Make verbose mode"`
+	EucJp   bool   `flag:"eucjp,Read sources as euc-jp"`
+	Utc     bool   `flag:"utc,Use UTC"`
+	MenuBar string `flag:"menubar,text in menubar"`
 
 	FrontPageToREADME bool `flag:"frontpage-to-readme,Replace FromPage to README.md"`
 	setting           map[string]string
@@ -85,6 +86,7 @@ func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) err
 			TzFunc:   tzfunc,
 			Redirect: redirect,
 			Setting:  cfg.setting,
+			MenuBar:  cfg.MenuBar,
 		}.ConvFile(result.NewPath, fd)
 		fd.Close()
 		if err != nil {
