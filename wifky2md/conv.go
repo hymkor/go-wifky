@@ -379,6 +379,12 @@ var convTables = []convPair{
 		Pattern: regexp.MustCompile(`(?s)\\?<blockquote\\?>(.*?)\\?</blockquote\\?>`),
 		Replace: blockQuote,
 	},
+	{ // <any tag> </any tag>
+		Pattern: regexp.MustCompile(`</?(?:(?:b)|(?:blockquote)|(?:i)|(?:tt)|(?:strike)|(?:strong)|(?:em)|(?:u)|(?:big)|(?:sup)|(?:sub)|(?:small)|(?:br)|(?:cite)|(?:code)|(?:del)|(?:dfn)|(?:hr)|(?:ins)|(?:kbd)|(?:q)|(?:s)|(?:samp)|(?:span)|(?:var)|(?:center))\b[^>]*>`),
+		Replace: func(m []string, tool convTool) string {
+			return tool.Seal(m[0])
+		},
+	},
 }
 
 var (
