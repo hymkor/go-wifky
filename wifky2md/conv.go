@@ -442,10 +442,10 @@ func (ses *Session) verb(text string) string {
 	}
 }
 
-func filterPattern(entries []fs.DirEntry, rx *regexp.Regexp) []fs.DirEntry {
+func filterPattern(entries []fs.DirEntry, f func(string) bool) []fs.DirEntry {
 	_entries := make([]fs.DirEntry, 0, len(entries))
 	for _, entry := range entries {
-		if !rx.MatchString(entry.Name()) {
+		if !f(entry.Name()) {
 			continue
 		}
 		_entry := entry
@@ -470,7 +470,7 @@ func sortTime(entries []fs.DirEntry) []fs.DirEntry {
 	return entries
 }
 
-var rxTxtSrc = regexp.MustCompile(`\.[tT][xX][tT]$`)
+var isTxtSrc = regexp.MustCompile(`\.[tT][xX][tT]$`).MatchString
 
 func (ses *Session) cmdRecentDays(countStr string) string {
 	count, err := strconv.Atoi(countStr)
@@ -481,7 +481,7 @@ func (ses *Session) cmdRecentDays(countStr string) string {
 	if err != nil {
 		return err.Error()
 	}
-	entries = filterPattern(entries, rxTxtSrc)
+	entries = filterPattern(entries, isTxtSrc)
 	entries = sortTime(entries)
 
 	var buffer strings.Builder
@@ -505,7 +505,7 @@ func (ses *Session) cmdRecentDays(countStr string) string {
 	return buffer.String()
 }
 
-var rxDiarySrc = regexp.MustCompile(`^\(.*\.[tT][xX][tT]$`)
+var isDiarySrc = regexp.MustCompile(`^\(.*\.[tT][xX][tT]$`).MatchString
 
 func (ses *Session) cmdRecentDiary(countStr string) string {
 	count, err := strconv.Atoi(countStr)
@@ -516,7 +516,7 @@ func (ses *Session) cmdRecentDiary(countStr string) string {
 	if err != nil {
 		return err.Error()
 	}
-	entries = filterPattern(entries, rxDiarySrc)
+	entries = filterPattern(entries, isDiarySrc)
 	entries = sortTime(entries)
 	if len(entries) > count {
 		entries = entries[:count]
@@ -529,6 +529,64 @@ func (ses *Session) cmdRecentDiary(countStr string) string {
 	}
 	buffer.WriteString("<!-- recentdiary:end -->\n")
 	return buffer.String()
+}
+
+var rxNumber = regexp.MustCompile(`^\-([1-9][0-9]*)$`)
+
+var safeKakuKakko = strings.NewReplacer(
+	`[`, "\uFF3B",
+	`]`, "\uFF3D",
+)
+
+func (ses *Session) cmdLs(argAll string) string {
+	args := strings.Fields(argAll)
+	//optionTime := false
+	//optionReverse := false
+	//optionLong := false
+	count := 9999
+	pattern := ""
+loop:
+	for i, arg1 := range args {
+		switch arg1 {
+		case "-t":
+			//optionTime = true
+		case "-r":
+			//optionReverse = true
+		case "-l":
+			//optionLong = true
+		default:
+			if m := rxNumber.FindStringSubmatch(arg1); len(m) > 0 {
+				if n, err := strconv.Atoi(m[1]); err == nil {
+					count = n
+					continue
+				}
+			}
+			pattern = strings.Join(args[i:], " ")
+			break loop
+		}
+	}
+	entries, err := os.ReadDir(ses.WorkDir)
+	if err != nil {
+		return err.Error()
+	}
+	if pattern != "" {
+		pattern = safeKakuKakko.Replace(pattern) + ".txt"
+		entries = filterPattern(entries, func(name string) bool {
+			matched, err := filepath.Match(pattern, safeKakuKakko.Replace(name))
+			return err != nil || matched
+		})
+	}
+	if len(entries) > count {
+		entries = entries[:count]
+	}
+	var buffer strings.Builder
+	fmt.Fprintf(&buffer, "<!-- ls(%s):begin -->\n", argAll)
+	for _, entry := range entries {
+		page := utils.WithoutExt(entry.Name())
+		fmt.Fprintf(&buffer, "- [%s](%s.md)\n", utils.ToSafeName(page), utils.ToSafeUrl(page))
+	}
+	buffer.WriteString("<!-- ls:end -->\n")
+	return ses.Seal(buffer.String())
 }
 
 func (ses *Session) cmdComment(suffix string) string {
@@ -616,6 +674,8 @@ func (ses *Session) convInline(text string) string {
 				s = ses.cmdRecentDays(arg)
 			case "recentdiary":
 				s = ses.cmdRecentDiary(arg)
+			case "ls":
+				s = ses.cmdLs(arg)
 			case "lt":
 				s = ses.Seal(`\<`)
 			case "gt":
