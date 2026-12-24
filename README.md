@@ -151,13 +151,14 @@ indexpage -utc -r $(MDDIR) > $(MDDIR)/RecentPage.md
 (4) markdownファイル等一式 → HTMLファイル群一式 
 
 ```
-for %%I in ($(MDDIR)\*.md) do minipage -readme-to-index -sidebar $(MDDIR)\Sidebar.md $(MDDIR)\Header.md "%%~I" > "$(HTMLDIR)\%%~nI.html"
+for %%I in ($(MDDIR)\*.md) do minipage -css "./default.css" -readme-to-index -sidebar $(MDDIR)\Sidebar.md $(MDDIR)\Header.md $(CURDIR)/caution.md "%%~I" > "$(HTMLDIR)\%%~nI.html"
 cd "$(HTMLDIR)" && $(MV) "README.html" "index.html"
 for /D %%I in ($(MDDIR)\*.files) do robocopy "%%~I" "$(HTMLDIR)\%%~nI.files" /E
 ```
 
 - `$(HTMLDIR)` … HTML ファイル群を置くディレクトリ
 - [minipage]は、markdown ファイルを HTML へ変換する簡易ページジェネレータ
+- ここで記述している default.css は別途手作業で作って $(HTMLDIR) に置いています。-css は指定しなくても、minipage のデフォルトでも閲覧に支障はありませんが、元ページとそっくりにしたい場合はページ「CSS」の内容をコピーしたファイルを指定すればそこそこ再現度が高くなります。
 
 [rclone]: https://rclone.org/
 [minipage]: https://github.com/hymkor/minipage
