@@ -6,6 +6,7 @@ import (
 	"encoding/base32"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -441,15 +442,19 @@ func (ses *Session) verb(text string) string {
 	}
 }
 
-func (ses *Session) cmdRecentDays(countStr string) string {
-	count, err := strconv.Atoi(countStr)
-	if err != nil {
-		return err.Error()
+func filterPattern(entries []fs.DirEntry, rx *regexp.Regexp) []fs.DirEntry {
+	_entries := make([]fs.DirEntry, 0, len(entries))
+	for _, entry := range entries {
+		if !rx.MatchString(entry.Name()) {
+			continue
+		}
+		_entry := entry
+		_entries = append(_entries, _entry)
 	}
-	entries, err := os.ReadDir(ses.WorkDir)
-	if err != nil {
-		return err.Error()
-	}
+	return _entries
+}
+
+func sortTime(entries []fs.DirEntry) []fs.DirEntry {
 	sort.Slice(entries, func(i, j int) bool {
 		var t1, t2 time.Time
 		f1, err := entries[i].Info()
@@ -462,15 +467,27 @@ func (ses *Session) cmdRecentDays(countStr string) string {
 		}
 		return t1.After(t2)
 	})
+	return entries
+}
+
+var rxTxtSrc = regexp.MustCompile(`\.[tT][xX][tT]$`)
+
+func (ses *Session) cmdRecentDays(countStr string) string {
+	count, err := strconv.Atoi(countStr)
+	if err != nil {
+		return err.Error()
+	}
+	entries, err := os.ReadDir(ses.WorkDir)
+	if err != nil {
+		return err.Error()
+	}
+	entries = filterPattern(entries, rxTxtSrc)
+	entries = sortTime(entries)
+
 	var buffer strings.Builder
 	buffer.WriteString("\n<!-- recentdays:begin -->\n")
 	date := ""
 	for _, entry := range entries {
-		name := entry.Name()
-		ext := filepath.Ext(name)
-		if !strings.EqualFold(ext, ".txt") {
-			continue
-		}
 		if f, err := entry.Info(); err == nil {
 			newDate := f.ModTime().UTC().Format("2006/01/02")
 			if date != newDate {
@@ -481,12 +498,14 @@ func (ses *Session) cmdRecentDays(countStr string) string {
 				fmt.Fprintf(&buffer, "- %s\n", date)
 			}
 		}
-		page := name[:len(name)-len(ext)]
+		page := utils.WithoutExt(entry.Name())
 		fmt.Fprintf(&buffer, "  - [%s](%s.md)\n", utils.ToSafeName(page), utils.ToSafeUrl(page))
 	}
 	buffer.WriteString("<!-- recentdays:end -->\n")
 	return buffer.String()
 }
+
+var rxDiarySrc = regexp.MustCompile(`^\(.*\.[tT][xX][tT]$`)
 
 func (ses *Session) cmdRecentDiary(countStr string) string {
 	count, err := strconv.Atoi(countStr)
@@ -497,30 +516,15 @@ func (ses *Session) cmdRecentDiary(countStr string) string {
 	if err != nil {
 		return err.Error()
 	}
-	sort.Slice(entries, func(i, j int) bool {
-		var t1, t2 time.Time
-		f1, err := entries[i].Info()
-		if err == nil {
-			t1 = f1.ModTime()
-		}
-		f2, err := entries[j].Info()
-		if err == nil {
-			t2 = f2.ModTime()
-		}
-		return t1.After(t2)
-	})
+	entries = filterPattern(entries, rxDiarySrc)
+	entries = sortTime(entries)
+	if len(entries) > count {
+		entries = entries[:count]
+	}
 	var buffer strings.Builder
 	buffer.WriteString("\n<!-- recentdiary:begin -->\n")
 	for _, entry := range entries {
-		name := entry.Name()
-		ext := filepath.Ext(name)
-		if !strings.EqualFold(ext, ".txt") || name[0] != '(' {
-			continue
-		}
-		if count--; count < 0 {
-			break
-		}
-		page := name[:len(name)-len(ext)]
+		page := utils.WithoutExt(entry.Name())
 		fmt.Fprintf(&buffer, "- [%s](%s.md)\n", utils.ToSafeName(page), utils.ToSafeUrl(page))
 	}
 	buffer.WriteString("<!-- recentdiary:end -->\n")
