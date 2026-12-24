@@ -76,6 +76,21 @@ indexpage
 　`-r`： 更新時間降順でソートする（指定しない時はファイル名の昇順）  
 　`-utc`： 時刻表現に UTC を使う
 
+joinarticles
+------------
+
+markdown ファイルを連結します。ただし、引数で指定したファイル全てではなく、指定したファイル名のうち、最後から5件までを採用します。
+これは主に「にっきプラグイン」の表紙ページを再現するために使います。
+
+インストール：  
+　``go install github.com/hymkor/go-wifky/cmd/joinarticles@latest``
+
+実行：
+　`-n` 記事数(デフォルト5)
+
+使用例：  
+　`joinarticles (2*.md FrontPage.md > README.md`
+
 stamp
 -----
 
@@ -124,6 +139,7 @@ stamp ./index.dat > timestamp.txt
 
 ```
 wifky2fs -utc -eucjp -frontpage-to-readme $(DATDIR) $(MDDIR)
+joinarticles $(MDDIR)/(2*.md $(MDDIR)/FrontPage.md > $(MDDIR)/README.md
 indexpage -utc $(MDDIR) > $(MDDIR)/IndexPage.md
 indexpage -utc -r $(MDDIR) > $(MDDIR)/RecentPage.md
 ```
