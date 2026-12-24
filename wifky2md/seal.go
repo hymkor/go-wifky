@@ -45,10 +45,10 @@ func (ses *Session) Seal(s string) string {
 	s = ses.Unseal(s)
 	id := len(ses.seals)
 	ses.seals = append(ses.seals, s)
-	return fmt.Sprintf("\a(%d)", id)
+	return fmt.Sprintf("\a{%d}", id)
 }
 
-var rxSeal = regexp.MustCompile("\a\\(\\d+\\)")
+var rxSeal = regexp.MustCompile("\a\\{\\d+\\}")
 
 func (ses *Session) Unseal(src string) string {
 	return rxSeal.ReplaceAllStringFunc(src, func(s string) string {
