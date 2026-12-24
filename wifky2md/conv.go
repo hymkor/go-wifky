@@ -391,7 +391,7 @@ var convTables = []convPair{
 
 var (
 	rxVerb    = regexp.MustCompile("(?:`[\u0000-\u007E]`)|(?:8<)|(?:<pre>)")
-	rxCommand = regexp.MustCompile(`\(\(.*?\)\)`)
+	rxCommand = regexp.MustCompile(`(?s)\(\(.*?\)\)`)
 )
 
 func (ses *Session) SectionHeader(level int) string {
