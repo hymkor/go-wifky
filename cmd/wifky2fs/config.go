@@ -23,6 +23,7 @@ type Config struct {
 	Utc         bool   `flag:"utc,Use UTC"`
 	MenuBar     string `flag:"menubar,text in menubar"`
 	NgList      string `flag:"nglist,url list files to disable"`
+	NoTitle     bool   `flag:"notitle,do not insert page header"`
 	CommandOnly bool   `flag:"command-only,Use ((syntax)) only"`
 
 	FrontPageToREADME bool `flag:"frontpage-to-readme,Replace FromPage to README.md"`
@@ -101,8 +102,11 @@ func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) err
 		}
 		fmt.Fprintf(log, "%s --> %s\n", result.NewPath, markdown)
 		section := utils.WithoutExt(filepath.Base(result.NewPath))
-		if !strings.EqualFold(section, "Header") &&
-			!strings.EqualFold(section, "Sidebar") {
+		if !cfg.NoTitle &&
+			!strings.EqualFold(section, "Header") &&
+			!strings.EqualFold(section, ".Header") &&
+			!strings.EqualFold(section, "Sidebar") &&
+			!strings.EqualFold(section, ".Sidebar") {
 			fmt.Fprintf(fd, "## %s\n\n", section)
 		}
 		fmt.Fprintf(fd, "<!-- source: %s -->\n", result.OrgInfo.Name())
