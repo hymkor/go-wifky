@@ -649,17 +649,19 @@ var rxDetag = strings.NewReplacer(
 )
 
 func (ses *Session) convInline(text string) string {
-	text = ses.verb(text)
-	if ses.Debug {
-		// fmt.Fprintf(os.Stderr, "Debug: verb: %s\n", text)
-		for i, v := range ses.seals {
-			fmt.Fprintf(os.Stderr, "%d: %#v\n", i, v)
+	if !ses.CommandOnly {
+		text = ses.verb(text)
+		if ses.Debug {
+			// fmt.Fprintf(os.Stderr, "Debug: verb: %s\n", text)
+			for i, v := range ses.seals {
+				fmt.Fprintf(os.Stderr, "%d: %#v\n", i, v)
+			}
 		}
+		for _, c := range convTables {
+			text = c.Conv(text, ses)
+		}
+		text = rxDetag.Replace(text)
 	}
-	for _, c := range convTables {
-		text = c.Conv(text, ses)
-	}
-	text = rxDetag.Replace(text)
 	text = rxCommand.ReplaceAllStringFunc(text, func(s string) string {
 		cmdline := s[2 : len(s)-2]
 		field := strings.Fields(cmdline)
@@ -778,7 +780,10 @@ func (cfg Config) ConvFile(fname string, out io.Writer) error {
 		Source: fname,
 		Folder: title + ".files",
 	}
-	source := preprocess(string(sourceBin))
+	source := string(sourceBin)
+	if !cfg.CommandOnly {
+		source = preprocess(source)
+	}
 	source = session.convInline(source)
 	source = session.Unseal(source)
 	fmt.Fprintf(out, "<!-- timestamp: %s -->\n", stamp)

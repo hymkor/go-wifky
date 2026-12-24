@@ -18,11 +18,12 @@ import (
 )
 
 type Config struct {
-	Verbose bool   `flag:"v,Make verbose mode"`
-	EucJp   bool   `flag:"eucjp,Read sources as euc-jp"`
-	Utc     bool   `flag:"utc,Use UTC"`
-	MenuBar string `flag:"menubar,text in menubar"`
-	NgList  string `flag:"nglist,"url list files to disable"`
+	Verbose     bool   `flag:"v,Make verbose mode"`
+	EucJp       bool   `flag:"eucjp,Read sources as euc-jp"`
+	Utc         bool   `flag:"utc,Use UTC"`
+	MenuBar     string `flag:"menubar,text in menubar"`
+	NgList      string `flag:"nglist,url list files to disable"`
+	CommandOnly bool   `flag:"command-only,Use ((syntax)) only"`
 
 	FrontPageToREADME bool `flag:"frontpage-to-readme,Replace FromPage to README.md"`
 	setting           map[string]string
@@ -106,12 +107,13 @@ func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) err
 		}
 		fmt.Fprintf(fd, "<!-- source: %s -->\n", result.OrgInfo.Name())
 		err = wifky2md.Config{
-			WorkDir:  filepath.Dir(result.NewPath),
-			TzFunc:   tzfunc,
-			Redirect: redirect,
-			Setting:  cfg.setting,
-			MenuBar:  cfg.MenuBar,
-			NgList:   nglist,
+			WorkDir:     filepath.Dir(result.NewPath),
+			TzFunc:      tzfunc,
+			Redirect:    redirect,
+			Setting:     cfg.setting,
+			MenuBar:     cfg.MenuBar,
+			NgList:      nglist,
+			CommandOnly: cfg.CommandOnly,
 		}.ConvFile(result.NewPath, fd)
 		fd.Close()
 		if err != nil {

@@ -16,6 +16,8 @@ type Config struct {
 	Setting map[string]string
 	MenuBar string
 	NgList  []string
+
+	CommandOnly bool
 }
 
 type Session struct {
