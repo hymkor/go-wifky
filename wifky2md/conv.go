@@ -26,6 +26,7 @@ type convTool interface {
 	FilesFolder() string
 	PageToUrl(page string) string
 	SectionHeader(level int) string
+	IsNgList(string) bool
 }
 
 type convPair struct {
@@ -67,11 +68,13 @@ func (ses *Session) PageToUrl(s string) string {
 	return utils.Sani.Replace(s) + ".md"
 }
 
-func isNgUrl(url string) bool {
-	return strings.Contains(url, "sourceforge.jp") ||
-		strings.Contains(url, "hpcgi2.nifty.com") ||
-		strings.Contains(url, "osdn.net") ||
-		strings.Contains(url, "osdn.jp")
+func (ses *Session) IsNgList(url string) bool {
+	for _, word := range ses.NgList {
+		if strings.Contains(url, word) {
+			return true
+		}
+	}
+	return false
 }
 
 func makeNgLink(text, url string, tool convTool) string {
@@ -82,12 +85,12 @@ func makeNgLink(text, url string, tool convTool) string {
 		return tool.Seal(unlinkedUrl)
 	}
 	marker := tool.MakeFootNote(phrase + unlinkedUrl)
-	return tool.Seal(fmt.Sprintf("~~%s~~%s", text, marker))
+	return tool.Seal(fmt.Sprintf("~~%s~~%s", strings.TrimSpace(text), marker))
 }
 
 func makeLink(text, url string, tool convTool) string {
 
-	if isNgUrl(url) {
+	if tool.IsNgList(url) {
 		return makeNgLink(text, url, tool)
 	}
 	if text == url && strings.HasPrefix(url, "http") {
@@ -643,6 +646,8 @@ func (ses *Session) convInline(text string) string {
 				} else {
 					s = fmt.Sprintf("<!-- %s -->", s)
 				}
+			case "pagename":
+				s = ses.Seal(strings.TrimSuffix(filepath.Base(ses.Source), ".md"))
 			case "sitename":
 				if ses.Setting != nil {
 					if v, ok := ses.Setting["sitename"]; ok {

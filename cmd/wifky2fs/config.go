@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"io"
 	"os"
@@ -21,6 +22,7 @@ type Config struct {
 	EucJp   bool   `flag:"eucjp,Read sources as euc-jp"`
 	Utc     bool   `flag:"utc,Use UTC"`
 	MenuBar string `flag:"menubar,text in menubar"`
+	NgList  string `flag:"nglist,"url list files to disable"`
 
 	FrontPageToREADME bool `flag:"frontpage-to-readme,Replace FromPage to README.md"`
 	setting           map[string]string
@@ -68,6 +70,28 @@ func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) err
 	if cfg.FrontPageToREADME {
 		redirect["FrontPage"] = "README"
 	}
+	nglist := []string{}
+	if cfg.NgList != "" {
+		fd, err := os.Open(cfg.NgList)
+		if err != nil {
+			return err
+		}
+		sc := bufio.NewScanner(fd)
+		for sc.Scan() {
+			text := strings.TrimSpace(sc.Text())
+			if len(text) > 0 {
+				nglist = append(nglist, text)
+			}
+		}
+		err = fd.Close()
+		if _err := sc.Err(); _err != nil {
+			return fmt.Errorf("bufio.Scanner error: %w", _err)
+		}
+		if err != nil {
+			return fmt.Errorf("nglist error: %w", err)
+		}
+	}
+
 	for _, result := range resultSet {
 		markdown := utils.WithoutExt(result.NewPath) + ".md"
 		fd, err := os.Create(markdown)
@@ -87,6 +111,7 @@ func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) err
 			Redirect: redirect,
 			Setting:  cfg.setting,
 			MenuBar:  cfg.MenuBar,
+			NgList:   nglist,
 		}.ConvFile(result.NewPath, fd)
 		fd.Close()
 		if err != nil {

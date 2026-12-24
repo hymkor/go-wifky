@@ -15,6 +15,7 @@ type Config struct {
 
 	Setting map[string]string
 	MenuBar string
+	NgList  []string
 }
 
 type Session struct {
