@@ -533,29 +533,31 @@ func (ses *Session) cmdComment(suffix string) string {
 	} else {
 		suffix, _, _ = strings.Cut(suffix, " ")
 	}
-	fd, err := os.Open(filepath.Join(utils.WithoutExt(ses.Source)+".files", "comment."+suffix))
-	if err != nil {
-		return fmt.Sprintf("%s: %v", ses.Folder, err.Error())
-	}
-	defer fd.Close()
-
-	sc := bufio.NewScanner(fd)
 	var buffer strings.Builder
 	fmt.Fprintf(&buffer, "<!-- comment(%s):begin -->\n", suffix)
-	for sc.Scan() {
-		line := sc.Text()
-		field := strings.Split(line, "\t")
-		if len(field) >= 3 {
-			fmt.Fprintf(&buffer, "**%s** %s (%s)\n\n",
-				field[1],
-				strings.ReplaceAll(field[2], "^r^n", "  \n"),
-				field[0])
-		} else {
-			fmt.Fprintf(&buffer, "<-- ignore: %#v -->", line)
+
+	fd, err := os.Open(filepath.Join(utils.WithoutExt(ses.Source)+".files", "comment."+suffix))
+	if err != nil {
+		buffer.WriteString("<!-- comment not found -->\n")
+	} else {
+		defer fd.Close()
+
+		sc := bufio.NewScanner(fd)
+		for sc.Scan() {
+			line := sc.Text()
+			field := strings.Split(line, "\t")
+			if len(field) >= 3 {
+				fmt.Fprintf(&buffer, "**%s** %s (%s)\n\n",
+					field[1],
+					strings.ReplaceAll(field[2], "^r^n", "  \n"),
+					field[0])
+			} else {
+				fmt.Fprintf(&buffer, "<-- ignore: %#v -->", line)
+			}
 		}
 	}
 	buffer.WriteString("<!-- comment:end -->\n")
-	return buffer.String()
+	return ses.Seal(buffer.String())
 }
 
 func makeFootnotePrefix(pageName string) string {
