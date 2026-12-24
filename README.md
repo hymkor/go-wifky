@@ -59,7 +59,8 @@ wifky のデータディレクトリ以下を markdown ファイルとリンク�
 　`-eucjp`：ファイル名・ソースの文字コードとして EUC-JP が使われている  
 　`-v`：標準エラー出力に動作過程を表示する  
 　`-utc` : 時刻表現に UTC を使う  
-  `-frontpage-to-readme` : FrontPage を README とする
+　`-frontpage-to-readme` : FrontPage を README とする  
+　`-menubar`：`((menubar))` , `((adminmenu))` に置換する文言を指定する
 
 indexpage
 ---------
@@ -138,7 +139,7 @@ stamp ./index.dat > timestamp.txt
 (3) wifky のデータディレクトリ → GitHub 向け markdownファイル等一式
 
 ```
-wifky2fs -utc -eucjp -frontpage-to-readme $(DATDIR) $(MDDIR)
+wifky2fs -menubar "[FrontPage](README.md) [Index](IndexPage.md) [Recent](RecentPage.md)" -utc -eucjp $(DATDIR) $(MDDIR)
 joinarticles $(MDDIR)/(2*.md $(MDDIR)/FrontPage.md > $(MDDIR)/README.md
 indexpage -utc $(MDDIR) > $(MDDIR)/IndexPage.md
 indexpage -utc -r $(MDDIR) > $(MDDIR)/RecentPage.md
