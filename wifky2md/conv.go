@@ -666,6 +666,10 @@ func (ses *Session) convInline(text string) string {
 		if len(field) >= 1 {
 			arg := strings.TrimSpace(cmdline[len(field[0]):])
 			switch field[0] {
+			case "ref":
+				url := strings.TrimLeft(arg, `" `)
+				url = strings.TrimRight(url, `" `)
+				return makeLink(url, url, ses)
 			case "fn":
 				s = ses.MakeFootNote(arg)
 			case "comment":
