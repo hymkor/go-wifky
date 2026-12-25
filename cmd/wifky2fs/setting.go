@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -37,4 +38,29 @@ func readSetting(dir string, decoder func([]byte) ([]byte, error)) (map[string]s
 		}
 	}
 	return setting, nil
+}
+
+func readReplace(fname string) (*strings.Replacer, error) {
+	fd, err := os.Open(fname)
+	if err != nil {
+		return nil, err
+	}
+	defer fd.Close()
+
+	list := []string{}
+
+	sc := bufio.NewScanner(fd)
+	for sc.Scan() {
+		line := sc.Text()
+		if len(line) <= 0 {
+			continue
+		}
+		left, right, ok := strings.Cut(line, "\t")
+		if !ok {
+			fmt.Fprintln(os.Stderr, "ignore:", line)
+			continue
+		}
+		list = append(list, strings.TrimSpace(left), strings.TrimSpace(right))
+	}
+	return strings.NewReplacer(list...), nil
 }

@@ -25,6 +25,7 @@ type Config struct {
 	NgList      string `flag:"nglist,url list files to disable"`
 	NoTitle     bool   `flag:"notitle,do not insert page header"`
 	CommandOnly bool   `flag:"command-only,Use ((syntax)) only"`
+	ReplaceUrl  string `flag:"replace-url,filename of url replace list"`
 
 	FrontPageToREADME bool `flag:"frontpage-to-readme,Replace FromPage to README.md"`
 	setting           map[string]string
@@ -93,6 +94,14 @@ func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) err
 			return fmt.Errorf("nglist error: %w", err)
 		}
 	}
+	var replacer *strings.Replacer
+	if cfg.ReplaceUrl != "" {
+		var err error
+		replacer, err = readReplace(cfg.ReplaceUrl)
+		if err != nil {
+			return err
+		}
+	}
 
 	for _, result := range resultSet {
 		markdown := utils.WithoutExt(result.NewPath) + ".md"
@@ -118,6 +127,7 @@ func (cfg Config) MakeMarkdowns(resultSet []*wifky2fs.Result, log io.Writer) err
 			MenuBar:     cfg.MenuBar,
 			NgList:      nglist,
 			CommandOnly: cfg.CommandOnly,
+			ReplaceUrl:  replacer,
 		}.ConvFile(result.NewPath, fd)
 		fd.Close()
 		if err != nil {

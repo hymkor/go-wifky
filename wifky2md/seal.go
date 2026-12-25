@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -17,6 +18,7 @@ type Config struct {
 	MenuBar string
 	NgList  []string
 
+	ReplaceUrl  *strings.Replacer
 	CommandOnly bool
 }
 
