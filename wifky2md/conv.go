@@ -21,14 +21,7 @@ import (
 	"github.com/hymkor/go-wifky/internal/utils"
 )
 
-type convTool interface {
-	MakeFootNote(desc string) string
-	Seal(target string) string
-	FilesFolder() string
-	PageToUrl(page string) string
-	SectionHeader(level int) string
-	IsNgList(string) bool
-}
+type convTool = *Session
 
 type convPair struct {
 	Pattern *regexp.Regexp
